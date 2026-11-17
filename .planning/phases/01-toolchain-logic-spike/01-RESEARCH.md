@@ -506,13 +506,13 @@ JUCE 9.0.5's BREAKING_CHANGES lists no AU- or CMake-related change in 9.0.0-9.0.
 | A14 | Recommended SPDX id `AGPL-3.0-only` matches how JUCE states "AGPLv3" | Planner defaults | Legal wording; Charlie confirms before going public |
 | A15 | `auval -v ... -oop` is informative about sandbox behavior | Pattern 3 | Treat as non-gating until proven |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Does ad-hoc signing suffice in Logic 11.0.1 on Sonoma 14.3.1?** Known: Big Sur-era report says ad-hoc fixed an unsigned AU; a Sonoma 14.7 report shows a locally built AU passing `auval` but failing in Logic with an unresolved cause. Unclear: which signing state Logic accepts. Recommendation: spike answers it; escalation ladder prepared; record in decisions file.
-2. **Sidechain flag `true` vs `false`.** Resolved to "try `true` first" by source evidence; only flip if the menu is missing after a verified clean reset.
-3. **What does Logic send with no source selected?** Phase 4 item; checklist step 4 captures a free data point.
-4. **Does `-oop` auval predict Logic's sandboxed hosting?** Unknown; run informationally.
-5. **Charlie review items:** display name "Sidechain Dynamic EQ", COMPANY_NAME "Charlie", codes `Chrl`/`Sdeq`, BUNDLE_ID placeholder, SPDX id, minimum macOS 12.0.
+1. **Does ad-hoc signing suffice in Logic 11.0.1 on Sonoma 14.3.1?** RESOLVED (assigned to plan 01-03): Charlie's Logic checklist (01-03 Task 3, steps 1 and 8) answers it empirically, using the prepared escalation ladder if needed; the result goes in the Signing section of `docs/PHASE1-DECISIONS.md`. Background: a Big Sur-era report says ad-hoc fixed an unsigned AU; a Sonoma 14.7 report shows a locally built AU passing `auval` but failing in Logic with an unresolved cause.
+2. **Sidechain flag `true` vs `false`.** RESOLVED: try `true` first, based on source evidence (JUCE's AU wrapper enables all buses). 01-03 Task 3 asks Charlie to choose explicitly between an empirical A/B run (`ab`) and accepting the waiver (`waive-ab`). The A/B run is mandatory if the menu is missing after a verified clean reset (01-03 Task 4).
+3. **What does Logic send with no source selected?** RESOLVED (deferred to Phase 4): checklist step 4 records a free data point, and Phase 4 defines the behavior.
+4. **Does `-oop` auval predict Logic's sandboxed hosting?** RESOLVED (non-gating): 01-02 `verify-au.sh` runs it and reports the result as INFO only. The result is recorded in the decisions file.
+5. **Charlie review items:** RESOLVED (assigned): 01-02 Task 1 `checkpoint:decision` freezes the display name, COMPANY_NAME, codes and BUNDLE_ID, and confirms minimum macOS 12.0. The SPDX id `AGPL-3.0-only` is a planner default listed in 01-03's review items, and Charlie confirms it before the repo goes public.
 
 ## Environment Availability
 

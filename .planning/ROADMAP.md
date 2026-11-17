@@ -33,6 +33,7 @@ Every phase ends at a natural testing point:
 ## Phase Details
 
 ### Phase 1: Toolchain & Logic Spike
+
 **Goal**: Prove, with a pass-through AU, that this machine can build a plugin that Logic Pro 11 loads with a working Side Chain menu. Settle the toolchain (CLT + CMake/Ninja, or the Xcode fallback) and lay the repo skeleton every later phase builds on.
 **Depends on**: Nothing (first phase)
 **Requirements**: HOST-01, HOST-02, HOST-03, HOST-04, HOST-05, HOST-06
@@ -42,14 +43,28 @@ Every phase ends at a natural testing point:
   3. In Logic 11.0.1 the plugin loads on a stereo track and on a mono track, the Side Chain menu lists other tracks, and a sidechain-monitor probe makes the chosen track's audio audible. This is a manual check by Charlie.
   4. `scripts/reset-au.sh` clears the AU cache and reinstalls, and a rebuilt plugin shows up in Logic without manual cache surgery.
   5. The repo skeleton exists: CMake + CPM + JUCE 9.0.5 pinned, Catch2 smoke test green under `ctest`, AGPLv3 license, `.gitignore`.
-**Plans**: TBD
+
+**Plans**: 3 plans
+
+Plans:
+**Wave 1**
+- [ ] 01-01-PLAN.md — Toolchain bootstrap (.venv cmake/ninja behind a PyPI check), CMake + CPM + Catch2 smoke test, TDD of the layout predicate
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 01-02-PLAN.md — AU identity decision, pass-through AU with sidechain bus and Monitor probe, build-install + verify-au scripts, auval PASS, CLT verdict
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 01-03-PLAN.md — reset-au.sh, LICENSE/README, Charlie's Logic checklist, PHASE1-DECISIONS.md and go/no-go
+
 **Research flag**: Heavy. Open questions:
 - Does the CLT-only AU build work, and is ad-hoc signing enough on Sonoma with Logic 11?
 - Should the sidechain bus be enabled by default (`true` vs `false`)? Try both.
 - Which AU codes to freeze?
+
 **Go/no-go**: If the CLT build fails within the time-box, install Xcode and continue. If Logic won't show the Side Chain menu, stop and re-plan before any DSP work.
 
 ### Phase 2: Filter Core
+
 **Goal**: A JUCE-free `dsp/` static library with Cytomic TPT state-variable filters (bell, low shelf, high shelf, band-pass) and an analytic `EqResponse`. Proven correct and click-free by offline tests.
 **Depends on**: Phase 1 (repo skeleton and test harness). It does not depend on Logic.
 **Requirements**: FILT-01, FILT-02, FILT-03
@@ -58,13 +73,16 @@ Every phase ends at a natural testing point:
   2. Sweeping gain per sample or per sub-block gives no clicks and no instability. A test checks there are no NaN/Inf values and no discontinuities above a threshold.
   3. `EqResponse` (the curve the UI will draw) matches the filter's measured response.
   4. Denormal and silence tests pass, and `ctest` runs the whole filter suite in seconds with no DAW.
+
 **Plans**: TBD
 **Research flag**: Standard pattern. Verify the SVF coefficients against the Cytomic paper.
 
 ### Phase 3: Dynamics Engine
+
 **Goal**: Complete the offline engine:
 - Band-filtered level detector, gain computer and attack/release ballistics.
 - The `Band` and the 4-band `DynamicEqEngine`, with per-band internal/external key routing and optional independent detector frequency.
+
 **Depends on**: Phase 2
 **Requirements**: FILT-04, DYN-01, DYN-02, DYN-03, DYN-04, DYN-06, DYN-07, DYN-08, QUAL-01
 **Success Criteria** (what must be TRUE):
@@ -73,10 +91,12 @@ Every phase ends at a natural testing point:
   3. Output is identical across block sizes (1, 7, 64, 513, 4096) and correct at 44.1, 48 and 96 kHz.
   4. A disabled band is bit-transparent, and an engine with all bands at rest nulls against the input.
   5. Setting the detector frequency independently moves where the band listens without moving where it cuts.
+
 **Plans**: TBD
 **Research flag**: Standard pattern.
 
 ### Phase 4: Plugin Integration & First Logic Test
+
 **Goal**: Run the engine inside the AU with a parameter layout, smoothing, state, bypass and output gain. Handle robust sidechain fallbacks. Use JUCE's generic editor. This phase is the first end-to-end test of the core value in Logic.
 **Depends on**: Phase 1, Phase 3
 **Requirements**: HOST-07, DYN-05, CTRL-01, CTRL-02, CTRL-03, CTRL-04, QUAL-02, QUAL-03
@@ -89,10 +109,12 @@ Every phase ends at a natural testing point:
      - Both are audible and automatable.
   4. Saving and reopening the Logic project restores every setting. A golden test fails if any parameter ID ever changes.
   5. What Logic sends when no sidechain source is selected is recorded, and the fallback behavior is decided and tested.
+
 **Plans**: TBD
 **Research flag**: Light. Logic's no-source sidechain behavior and its bypass semantics.
 
 ### Phase 5: Monitoring & Audio-to-UI Bus
+
 **Goal**: Add the listening tools:
 - Detector listen: solo what a band's detector hears.
 - Delta listen: hear only what's being removed.
@@ -104,15 +126,18 @@ Also build the lock-free audio-to-UI transport (sample FIFOs plus gain-reduction
   1. With detector listen on for a band, the output is that band's filtered key signal. This is verified offline and by ear in Logic.
   2. With delta listen on, the output nulls against (input − processed). This is verified offline and by ear in Logic.
   3. Unit tests of the FIFO and atomics cover wrap-around, overflow (drop, never block) and concurrent producer/consumer. The audio thread still does no allocation or locking.
+
 **Plans**: TBD
 **Research flag**: Light. Current JUCE `AbstractFifo` API.
 
 ### Phase 6: Custom UI — Curve & Meters
+
 **Goal**: Replace the generic editor with a custom one:
 - The combined EQ curve, with draggable band nodes.
 - Live gain reduction drawn on the curve.
 - Per-band gain-reduction and key-level meters.
 - A sidechain-connected indicator.
+
 **Depends on**: Phase 5
 **Requirements**: UI-01, UI-02, UI-03, UI-05, MON-03, MON-04
 **Success Criteria** (what must be TRUE):
@@ -120,10 +145,12 @@ Also build the lock-free audio-to-UI transport (sample FIFOs plus gain-reduction
   2. Dragging a node changes frequency and gain or threshold, a modifier or scroll changes Q, and the change shows up as Logic automation.
   3. During playback in Logic, gain reduction animates on the curve, and each band's key-level meter moves relative to its threshold.
   4. The editor clearly shows when no sidechain is connected.
+
 **Plans**: TBD
 **Research flag**: Light. Ask whether to run `/gsd:ui-phase` for a UI design contract first.
 
 ### Phase 7: Spectrum Analyzer
+
 **Goal**: A live spectrum of the main and sidechain signals overlaid behind the curve, so masking is visible. The FFT runs on the UI thread from the FIFO.
 **Depends on**: Phase 6
 **Requirements**: UI-04, UI-06
@@ -131,15 +158,18 @@ Also build the lock-free audio-to-UI transport (sample FIFOs plus gain-reduction
   1. A known test tone appears at the correct frequency and level in an offline `SpectrumAnalyzer` test, with no `juce::Graphics` dependency.
   2. In Logic, the main and sidechain spectra are both visible, and the overlap region is readable for the vocal/guitar and kick/bass cases.
   3. With the editor open during playback, there are no dropouts. Plugin CPU with the editor open is measured and recorded within an agreed budget.
+
 **Plans**: TBD
 **Research flag**: Light. JUCE `dsp::FFT`, `VBlankAttachment` vs `Timer`, and path caching.
 
 ### Phase 8: Hardening & Portfolio Release
+
 **Goal**: Make the project public-ready:
 - CI on GitHub Actions.
 - A second-host check in GarageBand.
 - Edge-case hardening.
 - A README with screenshots and before/after audio demos for both use cases.
+
 **Depends on**: Phase 7
 **Requirements**: QUAL-04, QUAL-05, QUAL-06
 **Success Criteria** (what must be TRUE):
@@ -147,6 +177,7 @@ Also build the lock-free audio-to-UI transport (sample FIFOs plus gain-reduction
   2. The plugin loads and ducks correctly in GarageBand.
   3. The README lets a stranger build, install (including the quarantine note) and hear what the plugin does from embedded demo audio and screenshots.
   4. Edge cases pass: 0-sample blocks, a sample-rate change mid-session and extreme automation.
+
 **Plans**: TBD
 **Research flag**: Standard pattern. Re-read the JUCE 9 license terms before making the repo public.
 
