@@ -85,15 +85,52 @@
 
 ## Traceability
 
-Populated by roadmap creation.
-
 | Requirement | Phase | Status |
 |-------------|-------|--------|
+| HOST-01 | Phase 1 | Pending |
+| HOST-02 | Phase 1 | Pending |
+| HOST-03 | Phase 1 | Pending |
+| HOST-04 | Phase 1 | Pending |
+| HOST-05 | Phase 1 | Pending |
+| HOST-06 | Phase 1 | Pending |
+| FILT-01 | Phase 2 | Pending |
+| FILT-02 | Phase 2 | Pending |
+| FILT-03 | Phase 2 | Pending |
+| FILT-04 | Phase 3 | Pending |
+| DYN-01 | Phase 3 | Pending |
+| DYN-02 | Phase 3 | Pending |
+| DYN-03 | Phase 3 | Pending |
+| DYN-04 | Phase 3 | Pending |
+| DYN-06 | Phase 3 | Pending |
+| DYN-07 | Phase 3 | Pending |
+| DYN-08 | Phase 3 | Pending |
+| QUAL-01 | Phase 3 | Pending |
+| HOST-07 | Phase 4 | Pending |
+| DYN-05 | Phase 4 | Pending |
+| CTRL-01 | Phase 4 | Pending |
+| CTRL-02 | Phase 4 | Pending |
+| CTRL-03 | Phase 4 | Pending |
+| CTRL-04 | Phase 4 | Pending |
+| QUAL-02 | Phase 4 | Pending |
+| QUAL-03 | Phase 4 | Pending |
+| MON-01 | Phase 5 | Pending |
+| MON-02 | Phase 5 | Pending |
+| UI-01 | Phase 6 | Pending |
+| UI-02 | Phase 6 | Pending |
+| UI-03 | Phase 6 | Pending |
+| UI-05 | Phase 6 | Pending |
+| MON-03 | Phase 6 | Pending |
+| MON-04 | Phase 6 | Pending |
+| UI-04 | Phase 7 | Pending |
+| UI-06 | Phase 7 | Pending |
+| QUAL-04 | Phase 8 | Pending |
+| QUAL-05 | Phase 8 | Pending |
+| QUAL-06 | Phase 8 | Pending |
 
 **Coverage:**
 - v1 requirements: 39 total
-- Mapped to phases: 0
-- Unmapped: 39 ⚠️
+- Mapped to phases: 39
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-11-17*
