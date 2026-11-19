@@ -7,12 +7,12 @@
 
 ### Host Integration (HOST)
 
-- [ ] **HOST-01**: Plugin builds as an AUv2 effect (`aufx`, arm64) from the command line with frozen manufacturer/subtype codes
-- [ ] **HOST-02**: Built component is ad-hoc signed, installs to `~/Library/Audio/Plug-Ins/Components`, and passes `auval -v aufx <sub> <manuf>`
-- [ ] **HOST-03**: Plugin loads in Logic Pro 11.0.1 on a stereo audio track without errors
-- [ ] **HOST-04**: Logic's Side Chain menu appears in the plugin header and routes a chosen track into the plugin
-- [ ] **HOST-05**: A one-command script resets Logic's AU cache and reinstalls the plugin
-- [ ] **HOST-06**: Plugin accepts mono or stereo main bus and a disabled, mono, or stereo sidechain without failing to load
+- [x] **HOST-01**: Plugin builds as an AUv2 effect (`aufx`, arm64) from the command line with frozen manufacturer/subtype codes
+- [x] **HOST-02**: Built component is ad-hoc signed, installs to `~/Library/Audio/Plug-Ins/Components`, and passes `auval -v aufx <sub> <manuf>`
+- [x] **HOST-03**: Plugin loads in Logic Pro 11.0.1 on a stereo audio track without errors
+- [x] **HOST-04**: Logic's Side Chain menu appears in the plugin header and routes a chosen track into the plugin
+- [x] **HOST-05**: A one-command script resets Logic's AU cache and reinstalls the plugin
+- [x] **HOST-06**: Plugin accepts mono or stereo main bus and a disabled, mono, or stereo sidechain without failing to load
 - [ ] **HOST-07**: Plugin reports zero latency and zero tail time
 
 ### Filters (FILT)
@@ -87,12 +87,12 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| HOST-01 | Phase 1 | Pending |
-| HOST-02 | Phase 1 | Pending |
-| HOST-03 | Phase 1 | Pending |
-| HOST-04 | Phase 1 | Pending |
-| HOST-05 | Phase 1 | Pending |
-| HOST-06 | Phase 1 | Pending |
+| HOST-01 | Phase 1 | Complete |
+| HOST-02 | Phase 1 | Complete |
+| HOST-03 | Phase 1 | Complete |
+| HOST-04 | Phase 1 | Complete |
+| HOST-05 | Phase 1 | Complete |
+| HOST-06 | Phase 1 | Complete |
 | FILT-01 | Phase 2 | Pending |
 | FILT-02 | Phase 2 | Pending |
 | FILT-03 | Phase 2 | Pending |

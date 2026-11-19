@@ -21,7 +21,7 @@ Every phase ends at a natural testing point:
 - Integer phases (1, 2, 3): Planned milestone work
 - Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
 
-- [ ] **Phase 1: Toolchain & Logic Spike** - Pass-through AU with a sidechain bus, built without Xcode, signed, passing auval, and routing a track in Logic's Side Chain menu (go/no-go)
+- [x] **Phase 1: Toolchain & Logic Spike** - Pass-through AU with a sidechain bus, built without Xcode, signed, passing auval, and routing a track in Logic's Side Chain menu (go/no-go) (completed 2026-11-19)
 - [ ] **Phase 2: Filter Core** - JUCE-free bell/shelf filters, proven correct and click-free under modulation by offline tests
 - [ ] **Phase 3: Dynamics Engine** - Band-filtered detector, gain computer, ballistics and 4-band engine with internal/external keying, all tested offline
 - [ ] **Phase 4: Plugin Integration & First Logic Test** - Engine running in the AU with parameters, state, fallbacks; audible sidechain ducking in Logic (core value gate)
@@ -44,17 +44,17 @@ Every phase ends at a natural testing point:
   4. `scripts/reset-au.sh` clears the AU cache and reinstalls, and a rebuilt plugin shows up in Logic without manual cache surgery.
   5. The repo skeleton exists: CMake + CPM + JUCE 9.0.5 pinned, Catch2 smoke test green under `ctest`, AGPLv3 license, `.gitignore`.
 
-**Plans**: 3 plans
+**Plans**: 3/3 plans complete
 
 Plans:
 **Wave 1**
-- [ ] 01-01-PLAN.md — Toolchain bootstrap (.venv cmake/ninja behind a PyPI check), CMake + CPM + Catch2 smoke test, TDD of the layout predicate
+- [x] 01-01-PLAN.md — Toolchain bootstrap (.venv cmake/ninja behind a PyPI check), CMake + CPM + Catch2 smoke test, TDD of the layout predicate
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 01-02-PLAN.md — AU identity decision, pass-through AU with sidechain bus and Monitor probe, build-install + verify-au scripts, auval PASS, CLT verdict
+- [x] 01-02-PLAN.md — AU identity decision, pass-through AU with sidechain bus and Monitor probe, build-install + verify-au scripts, auval PASS, CLT verdict
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 01-03-PLAN.md — reset-au.sh, LICENSE/README, Charlie's Logic checklist, PHASE1-DECISIONS.md and go/no-go
+- [x] 01-03-PLAN.md — reset-au.sh, LICENSE/README, Charlie's Logic checklist, PHASE1-DECISIONS.md and go/no-go
 
 **Research flag**: Heavy. Open questions:
 - Does the CLT-only AU build work, and is ad-hoc signing enough on Sonoma with Logic 11?
@@ -187,7 +187,7 @@ Also build the lock-free audio-to-UI transport (sample FIFOs plus gain-reduction
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Toolchain & Logic Spike | 0/TBD | Not started | - |
+| 1. Toolchain & Logic Spike | 3/3 | Complete    | 2026-11-19 |
 | 2. Filter Core | 0/TBD | Not started | - |
 | 3. Dynamics Engine | 0/TBD | Not started | - |
 | 4. Plugin Integration & First Logic Test | 0/TBD | Not started | - |

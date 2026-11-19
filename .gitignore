@@ -1,0 +1,9 @@
+# Local toolchain and build output (never committed)
+.venv/
+build/
+.cache/
+Testing/
+
+# macOS and plugin artefacts
+.DS_Store
+*.component

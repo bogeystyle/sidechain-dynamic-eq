@@ -1,0 +1,61 @@
+cmake_minimum_required(VERSION 3.22)
+
+# macOS settings have to be set before project(); afterwards they are ignored.
+set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "")
+set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "")
+
+# VERSION is the single source of the plugin version.
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" SDEQ_VERSION LIMIT_COUNT 1)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION")
+
+project(SidechainEQ VERSION ${SDEQ_VERSION})
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+include(cmake/CPM.cmake)
+
+# JUCE tags have no "v" prefix, so the gh: shorthand cannot be used.
+CPMAddPackage(NAME JUCE GITHUB_REPOSITORY juce-framework/JUCE GIT_TAG 9.0.5 GIT_SHALLOW TRUE)
+
+# Top level, so `ctest --test-dir build` sees tests registered in subdirectories.
+include(CTest)
+
+# Flipped by plan 01-03 for the "does Logic show the Side Chain menu" A/B.
+option(SDEQ_SIDECHAIN_DEFAULT_ON "Sidechain bus enabled by default" ON)
+
+juce_add_plugin(SidechainEQ
+    COMPANY_NAME "Charlie"
+    PLUGIN_MANUFACTURER_CODE Chrl
+    PLUGIN_CODE Sdeq
+    FORMATS AU
+    AU_MAIN_TYPE kAudioUnitType_Effect
+    PLUGIN_NAME "Sidechain Dynamic EQ"
+    PRODUCT_NAME "SidechainDynamicEQ"
+    BUNDLE_ID com.chrl.sidechaindynamiceq
+    IS_SYNTH FALSE
+    NEEDS_MIDI_INPUT FALSE
+    NEEDS_MIDI_OUTPUT FALSE
+    IS_MIDI_EFFECT FALSE
+    COPY_PLUGIN_AFTER_BUILD FALSE
+    NEEDS_WEB_BROWSER FALSE
+    NEEDS_CURL FALSE)
+
+target_sources(SidechainEQ PRIVATE src/plugin/PluginProcessor.cpp)
+target_include_directories(SidechainEQ PRIVATE src)
+target_compile_definitions(SidechainEQ PUBLIC
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    SDEQ_SIDECHAIN_DEFAULT_ON=$<BOOL:${SDEQ_SIDECHAIN_DEFAULT_ON}>)
+target_link_libraries(SidechainEQ
+    PRIVATE juce::juce_audio_utils
+    PUBLIC juce::juce_recommended_config_flags
+           juce::juce_recommended_lto_flags
+           juce::juce_recommended_warning_flags)
+
+# Lets scripts find the built bundle without guessing JUCE's artefacts path.
+file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/au-bundle-path.txt"
+     CONTENT "$<TARGET_BUNDLE_DIR:SidechainEQ_AU>")
+
+add_subdirectory(tests)

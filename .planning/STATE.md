@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 1
-current_phase_name: Toolchain & Logic Spike
-status: executing
-stopped_at: "Roadmap created; next is `/gsd:discuss-phase 1` or `/gsd:plan-phase 1`"
-last_updated: "2026-11-17T23:35:46.317Z"
-last_activity: 2026-11-17
-last_activity_desc: Project initialized (research, requirements, roadmap)
-state_head: a5b63572de5fd9726d131cd7314092c417b6544f
+current_phase: 2
+current_phase_name: Filter Core
+status: planning
+stopped_at: Phase 1 complete, ready to plan Phase 2
+last_updated: "2026-11-19T02:12:07.676Z"
+last_activity: 2026-11-19
+last_activity_desc: Phase 1 complete, transitioned to Phase 2
+state_head: 35202b344d3e3c9b15c6551f16483f6858fe6217
 progress:
   total_phases: 8
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 3
-  completed_plans: 0
-  percent: 0
+  completed_plans: 3
+  percent: 13
 ---
 
 # Project State
@@ -23,16 +23,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-17)
 
 **Core value:** A band's gain cut is driven by the sidechain track's energy in that band's frequency range, and it works reliably in Logic Pro with the Side Chain menu.
-**Current focus:** Phase 1: Toolchain & Logic Spike
+**Current focus:** Phase 1 — Toolchain & Logic Spike
 
 ## Current Position
 
-Phase: 1 (Toolchain & Logic Spike) — READY TO EXECUTE
-Plan: 0 of TBD in current phase
-Status: Ready to execute
-Last activity: 2026-11-17 — Project initialized (research, requirements, roadmap)
+Phase: 2 — Filter Core
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-11-19 — Phase 1 complete, transitioned to Phase 2
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [█░░░░░░░░░] 13%
 
 ## Performance Metrics
 
@@ -40,6 +40,13 @@ Progress: [░░░░░░░░░░] 0%
 - Total plans completed: 0
 
 *Updated after each plan completion*
+**Per-Plan Metrics:**
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| Phase 1 P01 | 15 min | 3 tasks | 8 files |
+| Phase 1 P02 | 25min | 4 tasks | 10 files |
+| Phase 1 P03 | 1 session | 5 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -51,6 +58,11 @@ Recent decisions affecting current work:
 - [Init]: Dynamic EQ (not crossover multiband); AUv2 via JUCE 9.0.5; CMake + Ninja on Command Line Tools with Xcode as fallback
 - [Init]: All four monitoring extras (detector listen, key meter, delta listen, independent detector freq) are in v1
 - [Init]: Roadmap written inline by the orchestrator (subagent file writes were blocked in this environment)
+- [Phase 1]: Toolchain: cmake 4.4.5 and ninja 1.13.2 from PyPI wheels into the project-local .venv, wheels only (--only-binary=:all:); Charlie approved the legitimacy check — Homebrew has no Sonoma bottles; exact pins plus wheels-only keep the install to the artifacts Charlie approved
+- [Phase 1]: PyPI ninja is Kitware's build and reports 1.13.2.git.kitware.jobserver-pipe-1, so version checks must prefix-match instead of comparing equal to 1.13.2 — The plan assumed a bare 1.13.2; the bootstrap check failed on it until fixed
+- [Phase 1]: Use ctest --no-tests=error wherever a -R filter must match something — Plain ctest -R exits 0 with No tests were found on CMake 4.4.5, so a broken build or missing test passes a verify chain vacuously
+- [Phase 1]: AU identity frozen: aufx/Sdeq/Chrl (Charlie: Sidechain Dynamic EQ); CLT-only build verdict GO
+- [Phase 1]: Phase 1 verdict GO; sidechain flag stays ON (A/B waived)
 
 ### Pending Todos
 
@@ -63,6 +75,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-11-17
-Stopped at: Roadmap created; next is `/gsd:discuss-phase 1` or `/gsd:plan-phase 1`
+Last session: 2026-11-19T02:08:25.852Z
+Stopped at: Phase 1 complete, ready to plan Phase 2
 Resume file: None
