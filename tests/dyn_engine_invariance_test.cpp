@@ -185,3 +185,107 @@ TEST_CASE ("dyn engine block: output is identical for every block size", "[dyn]"
     REQUIRE (worstGr > 3.0);
     std::printf ("CALIBRATION engine block maxGr=%.3f dB comparisons=%zu\n", worstGr, comparisons);
 }
+
+namespace {
+
+std::vector<double> gatedTone (double f, double amp, double fs, std::size_t onSamples, std::size_t n)
+{
+    std::vector<double> x (n, 0.0);
+    for (std::size_t i = 0; i < onSamples; ++i)
+        x[i] = amp * std::sin (2.0 * kPi * f * static_cast<double> (i) / fs);
+    return x;
+}
+
+double meanOf (const std::vector<float>& v, std::size_t from, std::size_t to)
+{
+    double s = 0.0;
+    for (std::size_t i = from; i < to; ++i)
+        s += static_cast<double> (v[i]);
+    return s / static_cast<double> (to - from);
+}
+
+std::vector<float> runMono (double fs, const BandParams& p, const std::vector<double>& main, const std::vector<double>* key)
+{
+    DynamicEqEngine e;
+    e.prepare (fs);
+    e.setBandParams (0, p);
+    const std::size_t n = main.size();
+    std::vector<float> m (n), k, gr (n), g1 (n), g2 (n), g3 (n);
+    for (std::size_t i = 0; i < n; ++i)
+        m[i] = static_cast<float> (main[i]);
+    if (key != nullptr)
+    {
+        k.resize (n);
+        for (std::size_t i = 0; i < n; ++i)
+            k[i] = static_cast<float> ((*key)[i]);
+    }
+    for (std::size_t s = 0; s < n; s += 512)
+    {
+        const int len = static_cast<int> (std::min<std::size_t> (512, n - s));
+        float* mp[1] { m.data() + s };
+        const float* kp[1] { key != nullptr ? k.data() + s : nullptr };
+        float* gp[4] { gr.data() + s, g1.data() + s, g2.data() + s, g3.data() + s };
+        e.process (mp, 1, key != nullptr ? kp : nullptr, key != nullptr ? 1 : 0, len, gp);
+    }
+    return gr;
+}
+
+} // namespace
+
+TEST_CASE ("dyn engine rate: gain reduction and timing agree across sample rates", "[dyn]")
+{
+    const double rates[3] { 44100.0, 48000.0, 96000.0 };
+    const double amp = std::pow (10.0, -10.0 / 20.0);
+    double grWorst = 0.0, grMin = 1e9, grMax = -1e9;
+    double atkMin = 1e9, atkMax = -1e9, relMin = 1e9, relMax = -1e9, atkErrWorst = 0.0, relErrWorst = 0.0;
+
+    for (const double fs : rates)
+    {
+        // (a) steady reduction vs the oracle
+        {
+            const std::size_t n = static_cast<std::size_t> (fs);
+            std::vector<double> x (n);
+            for (std::size_t i = 0; i < n; ++i)
+                x[i] = amp * std::sin (2.0 * kPi * 1000.0 * static_cast<double> (i) / fs);
+            const auto gr = runMono (fs, mk (FilterType::Bell, 1000.0, 1.0, 0.0, -22.0, 4.0, 24.0, 20.0, 20.0, false), x, nullptr);
+            const double mean = meanOf (gr, n - static_cast<std::size_t> (0.1 * fs), n);
+            const double want = sdeq::test::expectedGrDb (fs, 1000.0, amp, 1000.0, 1.0, -22.0, 4.0, 24.0);
+            grWorst = std::max (grWorst, std::abs (mean - want));
+            grMin = std::min (grMin, mean - want);
+            grMax = std::max (grMax, mean - want);
+        }
+        // (b) attack and release times, external key
+        {
+            const std::size_t on = static_cast<std::size_t> (2.5 * fs), n = 2 * on;
+            const std::vector<double> key = gatedTone (4000.0, amp, fs, on, n);
+            const std::vector<double> mainSig (n, 0.0);
+            const auto grF = runMono (fs, mk (FilterType::Bell, 4000.0, 1.0, 0.0, -22.0, 4.0, 24.0, 20.0, 100.0, true), mainSig, &key);
+            std::vector<double> gr (grF.begin(), grF.end());
+            const double tail = 0.1 * fs;
+            double rss = 0.0;
+            for (std::size_t i = on - static_cast<std::size_t> (tail); i < on; ++i)
+                rss += gr[i];
+            rss /= tail;
+            const double atk = (sdeq::test::crossingTime (gr, 0, (1.0 - 0.36787944117144233) * rss, true) + 1.0) / fs * 1000.0;
+            const double rel = (sdeq::test::crossingTime (gr, on, 0.36787944117144233 * gr[on - 1], false) + 1.0) / fs * 1000.0;
+            atkMin = std::min (atkMin, atk); atkMax = std::max (atkMax, atk);
+            relMin = std::min (relMin, rel); relMax = std::max (relMax, rel);
+            atkErrWorst = std::max (atkErrWorst, std::abs (atk - 20.0) / 20.0);
+            relErrWorst = std::max (relErrWorst, std::abs (rel - 100.0) / 100.0);
+        }
+    }
+    const double atkSpread = atkMax - atkMin, relSpread = relMax - relMin;
+    CAPTURE (grWorst, grMax - grMin, atkMin, atkMax, relMin, relMax, atkErrWorst, relErrWorst);
+    sdeq::test::logCalibration ("engine rate steady GR error dB", grWorst, 0.1);
+    sdeq::test::logCalibration ("engine rate steady GR spread dB", grMax - grMin, 0.1);
+    sdeq::test::logCalibration ("engine rate attack error", atkErrWorst, 0.1);
+    sdeq::test::logCalibration ("engine rate release error", relErrWorst, 0.1);
+    sdeq::test::logCalibration ("engine rate attack spread ms", atkSpread, 0.05);
+    sdeq::test::logCalibration ("engine rate release spread ms", relSpread, 0.05);
+    REQUIRE (grWorst <= 0.1);
+    REQUIRE (grMax - grMin <= 0.1);
+    REQUIRE (atkErrWorst <= 0.1);
+    REQUIRE (relErrWorst <= 0.1);
+    REQUIRE (atkSpread <= 0.05);
+    REQUIRE (relSpread <= 0.05);
+}
