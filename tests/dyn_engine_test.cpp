@@ -41,7 +41,8 @@ std::vector<float> toFloat (const std::vector<double>& v, double scale = 1.0)
 }
 
 // Runs the engine over in (1 or 2 channels) in blocks. key == nullptr passes no key at all.
-EngineRun runEngine (DynamicEqEngine& e, const Chans& in, const Chans* key, std::size_t block = 512)
+EngineRun runEngine (DynamicEqEngine& e, const Chans& in, const Chans* key, std::size_t block = 512,
+                     const std::array<BandParams, 4>* reapply = nullptr)
 {
     const std::size_t n = in[0].size();
     EngineRun r;
@@ -50,6 +51,9 @@ EngineRun runEngine (DynamicEqEngine& e, const Chans& in, const Chans* key, std:
 
     for (std::size_t s = 0; s < n; s += block)
     {
+        if (reapply != nullptr)
+            for (int b = 0; b < 4; ++b)
+                e.setBandParams (b, (*reapply)[static_cast<std::size_t> (b)]);
         const int len = static_cast<int> (std::min (block, n - s));
         std::array<float*, 2> m {};
         for (std::size_t c = 0; c < in.size(); ++c)
@@ -256,4 +260,155 @@ TEST_CASE ("dyn engine robust: empty and invalid calls are no-ops", "[dyn]")
             ++clean;
     }
     REQUIRE (clean == 5);
+}
+
+TEST_CASE ("dyn engine rest: all bands at rest null against the input", "[dyn]")
+{
+    constexpr std::size_t n = 1u << 16;
+    const std::array<BandParams, 4> ps {
+        make (FilterType::Bell, 100.0, 1.0, 0.0, 0.0, 4.0, 24.0, 10.0, 100.0, false),
+        make (FilterType::LowShelf, 80.0, 0.707, 0.0, 0.0, 4.0, 24.0, 10.0, 100.0, false),
+        make (FilterType::HighShelf, 8000.0, 0.707, 0.0, 0.0, 4.0, 24.0, 10.0, 100.0, false),
+        make (FilterType::Bell, 3000.0, 1.0, 0.0, 0.0, 4.0, 24.0, 10.0, 100.0, false)
+    };
+
+    bool ok = true;
+    for (const int channels : { 1, 2 })
+    {
+        Chans in = noiseStereo (n, 41, 0.01);
+        in.resize (static_cast<std::size_t> (channels));
+        DynamicEqEngine e;
+        e.prepare (kFs);
+        for (int b = 0; b < 4; ++b)
+            e.setBandParams (b, ps[static_cast<std::size_t> (b)]);
+        const EngineRun r = runEngine (e, in, nullptr);
+        std::size_t bad = 0;
+        ok = ok && sameAll (r.out, in, bad);
+        for (const auto& g : r.gr)
+            for (const float v : g)
+                ok = ok && v == 0.0f;
+    }
+    REQUIRE (ok);
+}
+
+TEST_CASE ("dyn engine rest: output nulls exactly once reduction has released", "[dyn]")
+{
+    constexpr std::size_t n = 3 * 48000;
+    constexpr std::size_t burstEnd = 24000;
+    constexpr double releaseMs = 50.0;
+    const double freqs[4] { 100.0, 1000.0, 3000.0, 8000.0 };
+
+    Chans in { toFloat (sdeq::test::whiteNoise (n, 43), 0.01) };
+    std::vector<float> k (n, 0.0f);
+    for (std::size_t i = 0; i < burstEnd; ++i)
+        for (const double f : freqs)
+            k[i] += static_cast<float> (std::pow (10.0, -12.0 / 20.0) * std::sin (2.0 * kPi * f * static_cast<double> (i) / kFs));
+    const Chans key { k, k };
+
+    DynamicEqEngine e;
+    e.prepare (kFs);
+    for (int b = 0; b < 4; ++b)
+        e.setBandParams (b, make (FilterType::Bell, freqs[b], 1.0, 0.0, -30.0, 4.0, 12.0, 10.0, releaseMs, true));
+    const EngineRun r = runEngine (e, in, &key);
+
+    std::size_t lastNonZero = 0;
+    float maxGr = 0.0f;
+    for (const auto& g : r.gr)
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            maxGr = std::max (maxGr, g[i]);
+            if (g[i] != 0.0f)
+                lastNonZero = std::max (lastNonZero, i + 1);
+        }
+    const std::size_t n0 = lastNonZero;
+    const double constants = (static_cast<double> (n0) - static_cast<double> (burstEnd)) / (releaseMs * 1e-3 * kFs);
+    sdeq::test::logCalibration ("engine release-to-null time constants (tol 20)", constants, 20.0);
+    std::printf ("CALIBRATION engine n0=%zu burstEnd=%zu maxGr=%.3f\n", n0, burstEnd, static_cast<double> (maxGr));
+
+    bool exact = true;
+    std::size_t firstBad = 0;
+    for (std::size_t i = n0; i < n; ++i)
+        if (! (r.out[0][i] == in[0][i]))
+        {
+            exact = false;
+            firstBad = i;
+            break;
+        }
+    CAPTURE (n0, firstBad, constants);
+    REQUIRE (n0 < n);
+    REQUIRE (constants <= 20.0);
+    REQUIRE (maxGr > 3.0f);
+    REQUIRE (exact);
+}
+
+TEST_CASE ("dyn engine disabled: a re-enabled band starts clean", "[dyn]")
+{
+    constexpr std::size_t n = 24000;
+    const BandParams p = make (FilterType::Bell, 1000.0, 1.0, 0.0, -30.0, 4.0, 12.0, 10.0, 100.0, false);
+    auto mk = [&] (std::uint32_t seed) {
+        Chans c = noiseStereo (n, seed, 0.1);
+        const auto t = sdeq::test::toneWithFade (1000.0, 0.3, kFs, n, 0);
+        for (auto& ch : c)
+            for (std::size_t i = 0; i < n; ++i)
+                ch[i] += static_cast<float> (t[i]);
+        return c;
+    };
+    const Chans seg1 = mk (51), seg2 = mk (53);
+
+    DynamicEqEngine a, b;
+    a.prepare (kFs);
+    b.prepare (kFs);
+    a.setBandParams (0, p);
+    b.setBandParams (0, p);
+
+    runEngine (a, seg1, nullptr);
+    BandParams off = p;
+    off.enabled = false;
+    a.setBandParams (0, off);
+    runEngine (a, noiseStereo (64, 55, 0.1), nullptr);
+    a.setBandParams (0, p);
+
+    const EngineRun ra = runEngine (a, seg2, nullptr);
+    const EngineRun rb = runEngine (b, seg2, nullptr);
+    float maxGr = 0.0f;
+    for (const float v : rb.gr[0])
+        maxGr = std::max (maxGr, v);
+    std::size_t bad = 0;
+    CAPTURE (bad);
+    REQUIRE (maxGr > 1.0f);
+    REQUIRE ((sameAll (ra.out, rb.out, bad) && sameAll (ra.gr, rb.gr, bad)));
+}
+
+TEST_CASE ("dyn engine block: re-applied unchanged params are a no-op", "[dyn]")
+{
+    constexpr std::size_t n = 1u << 15;
+    Chans in = noiseStereo (n, 61, 0.2);
+    const auto t = sdeq::test::toneWithFade (1000.0, 0.4, kFs, n, 0);
+    for (auto& ch : in)
+        for (std::size_t i = 0; i < n; ++i)
+            ch[i] += static_cast<float> (t[i]);
+
+    const std::array<BandParams, 4> ps {
+        make (FilterType::Bell, 1000.0, 1.0, 3.0, -30.0, 4.0, 12.0, 5.0, 50.0, false),
+        make (FilterType::LowShelf, 80.0, 0.707, 2.0, -30.0, 4.0, 12.0, 5.0, 50.0, false),
+        make (FilterType::HighShelf, 8000.0, 0.707, -2.0, -30.0, 4.0, 12.0, 5.0, 50.0, false),
+        make (FilterType::Bell, 3000.0, 2.0, 4.0, -30.0, 4.0, 12.0, 5.0, 50.0, false)
+    };
+
+    DynamicEqEngine a, b;
+    a.prepare (kFs);
+    b.prepare (kFs);
+    for (int i = 0; i < 4; ++i)
+        b.setBandParams (i, ps[static_cast<std::size_t> (i)]);
+    const EngineRun ra = runEngine (a, in, nullptr, 64, &ps);
+    const EngineRun rb = runEngine (b, in, nullptr, 64);
+
+    float maxGr = 0.0f;
+    for (const auto& g : rb.gr)
+        for (const float v : g)
+            maxGr = std::max (maxGr, v);
+    std::size_t bad = 0;
+    CAPTURE (bad);
+    REQUIRE (maxGr > 3.0f);
+    REQUIRE ((sameAll (ra.out, rb.out, bad) && sameAll (ra.gr, rb.gr, bad)));
 }
