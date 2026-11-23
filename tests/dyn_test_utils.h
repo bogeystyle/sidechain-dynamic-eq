@@ -107,7 +107,14 @@ inline double reductionRippleDb (double ratio)
 // least-squares sine amplitudes over y[start..end).
 inline double thdDb (const std::vector<double>& y, double f0, double fs, std::size_t start)
 {
-    return 0.0;
+    const double a1 = sineAmplitude (y, 2.0 * std::numbers::pi * f0 / fs, start);
+    double harm = 0.0;
+    for (int k = 2; k <= 5; ++k)
+    {
+        const double a = sineAmplitude (y, 2.0 * std::numbers::pi * k * f0 / fs, start);
+        harm += a * a;
+    }
+    return 20.0 * std::log10 (std::sqrt (harm) / a1);
 }
 
 } // namespace sdeq::test
