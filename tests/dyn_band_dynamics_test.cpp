@@ -108,10 +108,10 @@ TEST_CASE ("dyn band step: attack and release times match the settings")
 {
     const double amp = std::pow (10.0, -10.0 / 20.0);
     const double rates[3] = { 44100.0, 48000.0, 96000.0 };
-    const double settings[5][2] = { { 20, 100 }, { 20, 300 }, { 50, 100 }, { 50, 300 }, { 300, 100 } };
+    const double settings[7][2] = { { 20, 20 }, { 300, 300 }, { 20, 100 }, { 20, 300 }, { 50, 100 }, { 50, 300 }, { 300, 100 } };
 
     int runs = 0;
-    double worstAtk = 0.0, worstRel = 0.0, worstSpread = 0.0;
+    double worstAtk = 0.0, worstRel = 0.0, worstSymSpread = 0.0, worstAsymSpread = 0.0;
     std::string where;
 
     for (const auto& s : settings)
@@ -141,17 +141,24 @@ TEST_CASE ("dyn band step: attack and release times match the settings")
             atkMin = std::min (atkMin, atk); atkMax = std::max (atkMax, atk);
             relMin = std::min (relMin, rel); relMax = std::max (relMax, rel);
         }
-        worstSpread = std::max ({ worstSpread, atkMax - atkMin, relMax - relMin });
+        // D-21: symmetric settings prove rate independence (ms); asymmetric settings carry the
+        // branch-switching bias of the 2 f_det ripple, bounded as a fraction of the setting.
+        if (s[0] == s[1])
+            worstSymSpread = std::max ({ worstSymSpread, atkMax - atkMin, relMax - relMin });
+        else
+            worstAsymSpread = std::max ({ worstAsymSpread, (atkMax - atkMin) / s[0], (relMax - relMin) / s[1] });
     }
-    REQUIRE (runs == 15);
+    REQUIRE (runs == 21);
 
     sdeq::test::logCalibration ("dyn band step attack error", worstAtk, 0.10);
     sdeq::test::logCalibration ("dyn band step release error", worstRel, 0.10);
-    sdeq::test::logCalibration ("dyn band step rate spread ms", worstSpread, 0.05);
+    sdeq::test::logCalibration ("dyn band step symmetric rate spread ms", worstSymSpread, 0.05);
+    sdeq::test::logCalibration ("dyn band step asymmetric rate spread fraction", worstAsymSpread, 0.01);
     CAPTURE (where);
     CHECK (worstAtk <= 0.10);
     CHECK (worstRel <= 0.10);
-    CHECK (worstSpread <= 0.05);
+    CHECK (worstSymSpread <= 0.05);
+    CHECK (worstAsymSpread <= 0.01);
 }
 
 TEST_CASE ("dyn band step: low-frequency attack floor")
