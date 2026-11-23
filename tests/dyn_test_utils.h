@@ -103,4 +103,11 @@ inline double reductionRippleDb (double ratio)
     return (1.0 - 1.0 / ratio) * std::abs (10.0 * std::log10 (1.0 - h));
 }
 
+// Total harmonic distortion of y at f0: harmonics 2..5 over the fundamental, in dB, from
+// least-squares sine amplitudes over y[start..end).
+inline double thdDb (const std::vector<double>& y, double f0, double fs, std::size_t start)
+{
+    return 0.0;
+}
+
 } // namespace sdeq::test

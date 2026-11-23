@@ -10,6 +10,7 @@
 
 #include "dsp/Band.h"
 #include "dsp/Svf.h"
+#include "dyn_test_helpers.h"
 #include "dyn_test_utils.h"
 
 namespace {
@@ -18,16 +19,10 @@ namespace {
 // every sample.
 std::vector<double> runKeyTone (sdeq::dsp::Band& band, double fs, double toneHz, double amp, std::size_t numSamples)
 {
-    std::vector<double> gr;
-    gr.reserve (numSamples);
-
+    std::vector<double> key (numSamples);
     for (std::size_t n = 0; n < numSamples; ++n)
-    {
-        const double key = amp * std::sin (2.0 * std::numbers::pi * toneHz * static_cast<double> (n) / fs);
-        band.updateGain (&key, 1);
-        gr.push_back (band.reductionDb());
-    }
-    return gr;
+        key[n] = amp * std::sin (2.0 * std::numbers::pi * toneHz * static_cast<double> (n) / fs);
+    return sdeq::test::runBand (band, key, nullptr).gr;
 }
 
 bool sameCoeffs (const sdeq::dsp::SvfCoeffs& a, const sdeq::dsp::SvfCoeffs& b)
