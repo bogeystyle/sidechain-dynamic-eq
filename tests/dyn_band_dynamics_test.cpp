@@ -204,3 +204,64 @@ TEST_CASE ("dyn band step: silent key never reduces")
     }
     CHECK (allZero2);
 }
+
+namespace {
+
+struct ThdResult
+{
+    double thd;     // dB
+    double pkpk;    // dB
+    double meanGr;  // dB
+};
+
+ThdResult runThd (double fs, double attackMs, double releaseMs, const sdeq::dsp::DetectorTuning* tuning)
+{
+    const double amp = std::pow (10.0, -10.0 / 20.0);
+    const std::size_t n = static_cast<std::size_t> (3.0 * fs);
+    const std::vector<double> x = sine (60.0, amp, fs, n);
+
+    Band band;
+    band.prepare (fs);
+    if (tuning != nullptr)
+        band.setTuning (*tuning);
+    band.setParams (makeParams (FilterType::Bell, 60.0, 1.0, -16.0, 20.0, 24.0, attackMs, releaseMs));
+    const auto tr = sdeq::test::runBand (band, x, &x);
+
+    const std::size_t last = static_cast<std::size_t> (2.0 * fs);
+    const auto mm = std::minmax_element (tr.gr.begin() + static_cast<std::ptrdiff_t> (last), tr.gr.end());
+    return { sdeq::test::thdDb (tr.out, 60.0, fs, last), *mm.second - *mm.first, meanRange (tr.gr, last, n) };
+}
+
+} // namespace
+
+TEST_CASE ("dyn band thd: 60 Hz key cuts without distortion")
+{
+    const double settings[3][2] = { { 10, 100 }, { 0.5, 5 }, { 0.1, 1 } };
+    int runs = 0;
+    double worstThdLin = 0.0, worstPkPk = 0.0, minMean = 1e9;
+    for (const auto& s : settings)
+        for (double fs : { 44100.0, 48000.0, 96000.0 })
+        {
+            const ThdResult r = runThd (fs, s[0], s[1], nullptr);
+            ++runs;
+            std::printf ("CALIBRATION thd setting=%.1f/%.0f fs=%.0f thd_db=%.2f pkpk_db=%.4f meanGR=%.3f\n",
+                         s[0], s[1], fs, r.thd, r.pkpk, r.meanGr);
+            worstThdLin = std::max (worstThdLin, std::pow (10.0, r.thd / 20.0));
+            worstPkPk = std::max (worstPkPk, r.pkpk);
+            minMean = std::min (minMean, r.meanGr);
+        }
+    REQUIRE (runs == 9);
+    sdeq::test::logCalibration ("dyn band thd ratio", worstThdLin, 0.01);
+    sdeq::test::logCalibration ("dyn band thd pkpk dB", worstPkPk, 0.5);
+    CHECK (worstThdLin <= 0.01);
+    CHECK (worstPkPk <= 0.5);
+    CHECK (minMean > 3.0);
+}
+
+TEST_CASE ("dyn band thd: floors have teeth")
+{
+    const sdeq::dsp::DetectorTuning off { 0.0, 0.2, 0.0 };
+    const ThdResult r = runThd (48000.0, 0.1, 1.0, &off);
+    std::printf ("CALIBRATION thd teeth floors-off thd_db=%.2f pkpk_db=%.3f\n", r.thd, r.pkpk);
+    CHECK (r.thd > -40.0);
+}
