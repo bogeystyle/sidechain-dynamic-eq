@@ -46,10 +46,26 @@ inline double expectedGrDb (double fs, double toneHz, double amp, double detHz, 
     return softKneeOracleDb (levelDb, thrDb, ratio, 6.0, maxCutDb);
 }
 
-// RED stub: crossingTime is not implemented yet.
-inline double crossingTime (const std::vector<double>&, std::size_t, double, bool)
+// Fractional sample index, relative to start, of the first crossing of level at or after start,
+// by linear interpolation between the two bracketing samples. Rising: y goes from below the
+// level to at or above it; falling: from above to at or below. A trace already past the level
+// at start crosses at 0. NaN when there is no crossing, so a missing crossing cannot pass.
+inline double crossingTime (const std::vector<double>& y, std::size_t start, double level, bool rising)
 {
-    return 0.0;
+    for (std::size_t i = start; i < y.size(); ++i)
+    {
+        const bool reached = rising ? y[i] >= level : y[i] <= level;
+        if (! reached)
+            continue;
+
+        if (i == start)
+            return 0.0;
+
+        // y[i - 1] is strictly on the far side of the level, so the denominator is never 0.
+        const double frac = (level - y[i - 1]) / (y[i] - y[i - 1]);
+        return static_cast<double> (i - 1 - start) + frac;
+    }
+    return std::numeric_limits<double>::quiet_NaN();
 }
 
 } // namespace sdeq::test
