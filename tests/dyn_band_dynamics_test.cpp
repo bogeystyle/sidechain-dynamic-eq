@@ -265,3 +265,175 @@ TEST_CASE ("dyn band thd: floors have teeth")
     std::printf ("CALIBRATION thd teeth floors-off thd_db=%.2f pkpk_db=%.3f\n", r.thd, r.pkpk);
     CHECK (r.thd > -40.0);
 }
+
+namespace {
+
+bool sameCoeffs (const sdeq::dsp::SvfCoeffs& a, const sdeq::dsp::SvfCoeffs& b)
+{
+    return a.g == b.g && a.k == b.k && a.a1 == b.a1 && a.a2 == b.a2 && a.a3 == b.a3
+           && a.m0 == b.m0 && a.m1 == b.m1 && a.m2 == b.m2;
+}
+
+BandParams independentBand (double detHz)
+{
+    BandParams p = makeParams (FilterType::Bell, 1000.0, 2.0, -20.0, 4.0, 24.0, 20.0, 20.0);
+    p.detectorFollowsBand = false;
+    p.detectorFreqHz = detHz;
+    return p;
+}
+
+} // namespace
+
+TEST_CASE ("dyn band detector freq: independent detector moves where the band listens")
+{
+    constexpr double fs = 48000.0;
+    const double amp = std::pow (10.0, -10.0 / 20.0);
+    const std::size_t n = static_cast<std::size_t> (1.5 * fs);
+
+    Band a;
+    a.prepare (fs);
+    a.setParams (independentBand (4000.0));
+    const auto ta = sdeq::test::runBand (a, sine (4000.0, amp, fs, n), nullptr);
+    const double meanGr = meanRange (ta.gr, n - static_cast<std::size_t> (0.1 * fs), n);
+    const double expected = sdeq::test::expectedGrDb (fs, 4000.0, amp, 4000.0, 2.0, -20.0, 4.0, 24.0);
+    sdeq::test::logCalibration ("dyn band detector freq 4k key dB", std::abs (meanGr - expected), 0.1);
+    CAPTURE (meanGr, expected);
+    CHECK (std::abs (meanGr - expected) <= 0.1);
+    CHECK (meanGr > 6.0);
+
+    Band b;
+    b.prepare (fs);
+    b.setParams (independentBand (4000.0));
+    const auto tb = sdeq::test::runBand (b, sine (1000.0, amp, fs, n), nullptr);
+    bool allZero = true;
+    for (std::size_t i = n - static_cast<std::size_t> (0.5 * fs); i < n; ++i)
+        allZero = allZero && tb.gr[i] == 0.0;
+    CHECK (allZero);
+    CHECK (b.detectorHz() == 4000.0);
+}
+
+TEST_CASE ("dyn band detector freq: cut position is unchanged")
+{
+    constexpr double fs = 48000.0;
+    const double keyAmp = std::pow (10.0, -10.0 / 20.0);
+    const double pAmp = std::pow (10.0, -40.0 / 20.0);
+    const std::size_t n = static_cast<std::size_t> (1.5 * fs);
+    const std::size_t from = n - static_cast<std::size_t> (0.5 * fs);
+
+    std::vector<double> main = sine (1000.0, pAmp, fs, n);
+    const std::vector<double> p4 = sine (4000.0, pAmp, fs, n);
+    for (std::size_t i = 0; i < n; ++i)
+        main[i] += p4[i];
+
+    Band band;
+    band.prepare (fs);
+    band.setParams (independentBand (4000.0));
+    const auto tr = sdeq::test::runBand (band, sine (4000.0, keyAmp, fs, n), &main);
+    const double meanGr = meanRange (tr.gr, from, n);
+
+    auto gainDb = [&] (double f) {
+        const double w = 2.0 * kPi * f / fs;
+        return 20.0 * std::log10 (sdeq::test::sineAmplitude (tr.out, w, from) / sdeq::test::sineAmplitude (main, w, from));
+    };
+    const double g1 = gainDb (1000.0);
+    const double g4 = gainDb (4000.0);
+    const double exp4 = sdeq::test::cookbookMagnitudeDb (
+        sdeq::test::cookbookDesign (sdeq::test::CookbookType::Peaking, fs, 1000.0, 2.0, -meanGr), fs, 4000.0);
+
+    sdeq::test::logCalibration ("dyn band detector freq 1k probe dB", std::abs (g1 + meanGr), 0.2);
+    sdeq::test::logCalibration ("dyn band detector freq 4k probe dB", std::abs (g4 - exp4), 0.1);
+    CAPTURE (meanGr, g1, g4, exp4);
+    CHECK (std::abs (g1 + meanGr) <= 0.2);
+    CHECK (std::abs (g4 - exp4) <= 0.1);
+    CHECK (std::abs (g4) < meanGr / 3.0);
+}
+
+TEST_CASE ("dyn band detector freq: audio coefficients ignore the detector")
+{
+    constexpr double fs = 48000.0;
+    Band a, b;
+    a.prepare (fs);
+    b.prepare (fs);
+    a.setParams (independentBand (4000.0));
+    b.setParams (independentBand (250.0));
+    for (int i = 0; i < 1000; ++i)
+    {
+        a.updateGain (nullptr, 0);
+        b.updateGain (nullptr, 0);
+    }
+    sdeq::dsp::SvfDesign ref;
+    ref.setup (FilterType::Bell, fs, 1000.0, 2.0, 0.0);
+    CHECK (sameCoeffs (a.audioCoeffs(), b.audioCoeffs()));
+    CHECK (sameCoeffs (a.audioCoeffs(), ref.coeffs()));
+    CHECK (a.detectorHz() == 4000.0);
+    CHECK (b.detectorHz() == 250.0);
+}
+
+TEST_CASE ("dyn band detector freq: following equals an equal independent frequency")
+{
+    constexpr double fs = 48000.0;
+    BandParams pa = makeParams (FilterType::Bell, 1000.0, 2.0, -30.0, 4.0, 24.0, 10.0, 80.0);
+    BandParams pb = pa;
+    pb.detectorFollowsBand = false;
+    pb.detectorFreqHz = 1000.0;
+
+    std::vector<double> key = sdeq::test::whiteNoise (48000, 21);
+    for (double& v : key)
+        v *= 0.5;
+
+    Band a, b;
+    a.prepare (fs);
+    b.prepare (fs);
+    a.setParams (pa);
+    b.setParams (pb);
+    const auto ta = sdeq::test::runBand (a, key, nullptr);
+    const auto tb = sdeq::test::runBand (b, key, nullptr);
+    CHECK (ta.gr == tb.gr);
+    CHECK (ta.level == tb.level);
+    CHECK (*std::max_element (ta.gr.begin(), ta.gr.end()) > 0.5);
+}
+
+TEST_CASE ("dyn band detector freq: non-finite detector frequency keeps the previous value")
+{
+    Band band;
+    band.prepare (48000.0);
+    band.setParams (independentBand (4000.0));
+    BandParams p = independentBand (std::numeric_limits<double>::quiet_NaN());
+    band.setParams (p);
+    CHECK (band.detectorHz() == 4000.0);
+    p.detectorFreqHz = std::numeric_limits<double>::infinity();
+    band.setParams (p);
+    CHECK (band.detectorHz() == 4000.0);
+}
+
+TEST_CASE ("dyn band detector freq: parameter order does not matter")
+{
+    constexpr double fs = 48000.0;
+    BandParams p1 = makeParams (FilterType::Bell, 1000.0, 1.0, -24.0, 3.0, 12.0, 10.0, 80.0);
+    p1.gainDb = 3.0;
+    BandParams p2 = makeParams (FilterType::LowShelf, 300.0, 0.7, -30.0, 2.0, 9.0, 30.0, 200.0);
+    p2.gainDb = -2.0;
+    p2.detectorFollowsBand = false;
+    p2.detectorFreqHz = 2500.0;
+    BandParams p3 = makeParams (FilterType::Bell, 2000.0, 1.5, -26.0, 4.0, 15.0, 15.0, 120.0);
+    p3.gainDb = 2.0;
+    p3.detectorFollowsBand = false;
+    p3.detectorFreqHz = 800.0;
+
+    Band x, y;
+    x.prepare (fs);
+    y.prepare (fs);
+    x.setParams (p1);
+    x.setParams (p3);
+    y.setParams (p1);
+    y.setParams (p2);
+    y.setParams (p3);
+    CHECK (sameCoeffs (x.audioCoeffs(), y.audioCoeffs()));
+
+    const std::vector<double> key = sdeq::test::whiteNoise (24000, 5);
+    const auto tx = sdeq::test::runBand (x, key, &key);
+    const auto ty = sdeq::test::runBand (y, key, &key);
+    CHECK (tx.gr == ty.gr);
+    CHECK (tx.out == ty.out);
+    CHECK (sameCoeffs (x.audioCoeffs(), y.audioCoeffs()));
+}
