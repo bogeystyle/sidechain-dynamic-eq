@@ -1,6 +1,8 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstddef>
 #include <numbers>
 #include <string>
@@ -137,9 +139,11 @@ TEST_CASE ("dyn band static curve: steady reduction matches the oracle")
     constexpr double tolDb = 0.05;
     const double amp = std::pow (10.0, -10.0 / 20.0);
     const auto key = sdeq::test::toneWithFade (1000.0, amp, fs, 48000, 480);
-    sdeq::test::WorstError worst;
-    int runs = 0;
-    bool inRange = true, ratioOneZero = true;
+    sdeq::test::WorstError worstFree;
+    double worstShort = 0.0, worstSlack = 0.0;
+    int runs = 0, freePoints = 0, adjacentPoints = 0;
+    bool inRange = true, ratioOneZero = true, capBound = true;
+    std::string where;
 
     for (double thr : { -40.0, -22.0, -16.0, -12.0, -8.0, 0.0 })
         for (double ratio : { 1.0, 2.0, 4.0, 20.0 })
@@ -156,16 +160,45 @@ TEST_CASE ("dyn band static curve: steady reduction matches the oracle")
                         ratioOneZero = false;
                 }
                 const double expected = sdeq::test::expectedGrDb (fs, 1000.0, amp, 1000.0, 1.0, thr, ratio, maxCut);
-                worst.add (std::abs (meanOfLast (gr, 4800) - expected),
-                           "T " + std::to_string (thr) + " R " + std::to_string (ratio) + " cut " + std::to_string (maxCut));
+                const double mean = meanOfLast (gr, 4800);
+                const std::string label = "T " + std::to_string (thr) + " R " + std::to_string (ratio) + " cut " + std::to_string (maxCut);
+                const double ripple = sdeq::test::reductionRippleDb (ratio);
                 ++runs;
+
+                if (expected + ripple < maxCut)
+                {
+                    worstFree.add (std::abs (mean - expected), label);
+                    ++freePoints;
+                }
+                else
+                {
+                    // D-20: the cap clamps the target before the ballistics, so the mean can only
+                    // fall short of the oracle, by at most the level-bias budget + ripple / pi.
+                    ++adjacentPoints;
+                    const double bound = tolDb + ripple / std::numbers::pi;
+                    const double shortfall = expected - mean;
+                    double peak = 0.0;
+                    for (std::size_t i = gr.size() - 4800; i < gr.size(); ++i)
+                        peak = std::max (peak, gr[i]);
+                    capBound = capBound && std::isfinite (mean) && peak <= maxCut + 1e-9 && shortfall <= bound;
+                    if (shortfall > worstShort)
+                        where = label;
+                    worstShort = std::max (worstShort, shortfall);
+                    worstSlack = std::max (worstSlack, shortfall / bound);
+                }
             }
 
     REQUIRE (runs == 72);
-    sdeq::test::logCalibration ("dyn band static curve", worst.value, tolDb);
-    CAPTURE (worst.where);
-    CHECK (worst.allFinite);
-    CHECK (worst.value <= tolDb);
+    REQUIRE (freePoints >= 3);
+    REQUIRE (adjacentPoints >= 3);
+    std::printf ("S1 points: %d uncapped, %d cap-adjacent\n", freePoints, adjacentPoints);
+    sdeq::test::logCalibration ("dyn band static curve uncapped", worstFree.value, tolDb);
+    sdeq::test::logCalibration ("dyn band static curve cap-adjacent (shortfall/bound)", worstSlack, 1.0);
+    std::printf ("S1 cap-adjacent worst shortfall %.4f dB at %s\n", worstShort, where.c_str());
+    CAPTURE (worstFree.where, where);
+    CHECK (worstFree.allFinite);
+    CHECK (worstFree.value <= tolDb);
+    CHECK (capBound);
     CHECK (inRange);
     CHECK (ratioOneZero);
 }

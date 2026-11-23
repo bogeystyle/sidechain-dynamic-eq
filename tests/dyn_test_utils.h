@@ -91,4 +91,16 @@ inline std::size_t wholePeriodWindow (double fs, double freqHz, double maxSecond
     return static_cast<std::size_t> (std::llround (k * period));
 }
 
+// Peak gain-reduction ripple of a steady in-band tone at a detector tuned to it (D-20).
+// The mean-square ripple sits at 2f; the detector one-pole has tau = 0.5/f, so at 2f its gain is
+// h = 1/sqrt(1 + (2 pi 2f tau)^2) = 1/sqrt(1 + (2 pi)^2) = 0.157. ms ~ (A^2/2)(1 - h cos), so the
+// level swings 10 log10(1 + h) = +0.63 dB and 10 log10(1 - h) = -0.74 dB; the larger, 0.74 dB, is
+// taken as the peak. Above the knee the reduction slope is 1 - 1/ratio, so the ripple on the
+// reduction is slope * 0.74 dB. Clamping a sinusoid centred on the cap lowers its mean by A/pi.
+inline double reductionRippleDb (double ratio)
+{
+    const double h = 1.0 / std::sqrt (1.0 + std::pow (2.0 * std::numbers::pi, 2.0));
+    return (1.0 - 1.0 / ratio) * std::abs (10.0 * std::log10 (1.0 - h));
+}
+
 } // namespace sdeq::test
