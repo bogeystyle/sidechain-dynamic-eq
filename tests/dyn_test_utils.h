@@ -46,4 +46,10 @@ inline double expectedGrDb (double fs, double toneHz, double amp, double detHz, 
     return softKneeOracleDb (levelDb, thrDb, ratio, 6.0, maxCutDb);
 }
 
+// RED stub: crossingTime is not implemented yet.
+inline double crossingTime (const std::vector<double>&, std::size_t, double, bool)
+{
+    return 0.0;
+}
+
 } // namespace sdeq::test
