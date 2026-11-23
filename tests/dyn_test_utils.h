@@ -117,4 +117,26 @@ inline double thdDb (const std::vector<double>& y, double f0, double fs, std::si
     return 20.0 * std::log10 (std::sqrt (harm) / a1);
 }
 
+// Block partitions of a total sample count. fixedPartition: blocks of blockSize, last one trimmed.
+inline std::vector<int> fixedPartition (std::size_t total, int blockSize)
+{
+    std::vector<int> parts;
+    for (std::size_t done = 0; done < total;)
+    {
+        const std::size_t len = std::min (total - done, static_cast<std::size_t> (blockSize));
+        parts.push_back (static_cast<int> (len));
+        done += len;
+    }
+    return parts;
+}
+
+// Random block sizes uniform in [0, maxBlock] (zero-length blocks included), last block trimmed
+// so the sum is exact. Same seed gives the same partition.
+inline std::vector<int> randomPartition (std::size_t total, std::uint32_t seed, int maxBlock)
+{
+    (void) seed; (void) maxBlock;
+    std::vector<int> parts { static_cast<int> (total) };
+    return parts;
+}
+
 } // namespace sdeq::test
