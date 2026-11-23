@@ -28,8 +28,74 @@ void DynamicEqEngine::reset() noexcept
         b.reset();
 }
 
-void DynamicEqEngine::process (float* const*, int, const float* const*, int, int, float* const*) noexcept
+void DynamicEqEngine::process (float* const* main, int numMain, const float* const* key, int numKey,
+                               int numSamples, float* const* grTrace) noexcept
 {
+    if (main == nullptr || numSamples <= 0 || numMain <= 0)
+        return;
+
+    const int nm = numMain < kMaxChannels ? numMain : kMaxChannels;
+    for (int c = 0; c < nm; ++c)
+        if (main[c] == nullptr)
+            return;
+
+    int nk = 0;
+    if (key != nullptr && numKey > 0)
+    {
+        nk = numKey < kMaxChannels ? numKey : kMaxChannels;
+        for (int c = 0; c < nk; ++c)
+            if (key[c] == nullptr)
+            {
+                nk = 0;
+                break;
+            }
+    }
+
+    for (int i = 0; i < numSamples; ++i)
+    {
+        std::array<double, kMaxChannels> xPre {};
+        std::array<double, kMaxChannels> x {};
+        std::array<double, kMaxChannels> keyFrame {};
+        for (int c = 0; c < nm; ++c)
+        {
+            xPre[static_cast<std::size_t> (c)] = static_cast<double> (main[c][i]);
+            x[static_cast<std::size_t> (c)] = xPre[static_cast<std::size_t> (c)];
+        }
+        for (int c = 0; c < nk; ++c)
+            keyFrame[static_cast<std::size_t> (c)] = static_cast<double> (key[c][i]);
+
+        for (int b = 0; b < kNumBands; ++b)
+        {
+            Band& band = bands_[static_cast<std::size_t> (b)];
+            const bool haveTrace = grTrace != nullptr && grTrace[b] != nullptr;
+
+            if (! band.params().enabled)
+            {
+                if (haveTrace)
+                    grTrace[b][i] = 0.0f;
+                continue;
+            }
+
+            double r = 0.0;
+            if (! band.params().externalKey)
+                r = band.updateGain (xPre.data(), nm);
+            else if (nk > 0)
+                r = band.updateGain (keyFrame.data(), nk);
+            else if (policy_ == NoKeyPolicy::UseInternal)
+                r = band.updateGain (xPre.data(), nm);
+            else
+                r = band.updateGain (nullptr, 0);
+
+            for (int c = 0; c < nm; ++c)
+                x[static_cast<std::size_t> (c)] = band.processAudio (c, x[static_cast<std::size_t> (c)]);
+
+            if (haveTrace)
+                grTrace[b][i] = static_cast<float> (r);
+        }
+
+        for (int c = 0; c < nm; ++c)
+            main[c][i] = static_cast<float> (x[static_cast<std::size_t> (c)]);
+    }
 }
 
 } // namespace sdeq::dsp
