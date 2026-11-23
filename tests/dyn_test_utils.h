@@ -86,7 +86,9 @@ inline std::vector<double> toneWithFade (double freqHz, double amp, double fs, s
 // integer k >= 1 with k fs / f <= maxSeconds fs, so the 2f ripple of a mean-square averages out.
 inline std::size_t wholePeriodWindow (double fs, double freqHz, double maxSeconds)
 {
-    return 1; // RED stub
+    const double period = fs / freqHz;
+    const double k = std::max (1.0, std::floor (maxSeconds * fs / period));
+    return static_cast<std::size_t> (std::llround (k * period));
 }
 
 } // namespace sdeq::test
