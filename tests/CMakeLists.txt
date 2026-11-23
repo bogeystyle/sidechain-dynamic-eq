@@ -5,9 +5,11 @@ CPMAddPackage("gh:catchorg/Catch2@3.16.1")
 list(APPEND CMAKE_MODULE_PATH "${Catch2_SOURCE_DIR}/extras")
 include(Catch)
 
-add_executable(sdeq_tests smoke_test.cpp layout_rules_test.cpp monitor_mix_test.cpp)
+add_executable(sdeq_tests smoke_test.cpp layout_rules_test.cpp monitor_mix_test.cpp
+               svf_oracle_test.cpp svf_design_test.cpp svf_response_test.cpp
+               svf_eq_response_test.cpp svf_robust_test.cpp svf_modulation_test.cpp)
 target_include_directories(sdeq_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
-target_link_libraries(sdeq_tests PRIVATE Catch2::Catch2WithMain)
+target_link_libraries(sdeq_tests PRIVATE sdeq_dsp Catch2::Catch2WithMain)
 
 # PRE_TEST discovers tests when ctest runs, not at build time, so it also
 # works for unsigned binaries on Apple Silicon.

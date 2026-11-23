@@ -22,7 +22,7 @@ Every phase ends at a natural testing point:
 - Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
 
 - [x] **Phase 1: Toolchain & Logic Spike** - Pass-through AU with a sidechain bus, built without Xcode, signed, passing auval, and routing a track in Logic's Side Chain menu (go/no-go) (completed 2026-11-19)
-- [ ] **Phase 2: Filter Core** - JUCE-free bell/shelf filters, proven correct and click-free under modulation by offline tests
+- [x] **Phase 2: Filter Core** - JUCE-free bell/shelf filters, proven correct and click-free under modulation by offline tests (completed 2026-11-23)
 - [ ] **Phase 3: Dynamics Engine** - Band-filtered detector, gain computer, ballistics and 4-band engine with internal/external keying, all tested offline
 - [ ] **Phase 4: Plugin Integration & First Logic Test** - Engine running in the AU with parameters, state, fallbacks; audible sidechain ducking in Logic (core value gate)
 - [ ] **Phase 5: Monitoring & Audio-to-UI Bus** - Detector listen, delta listen, and the lock-free data path the UI will read
@@ -74,7 +74,22 @@ Plans:
   3. `EqResponse` (the curve the UI will draw) matches the filter's measured response.
   4. Denormal and silence tests pass, and `ctest` runs the whole filter suite in seconds with no DAW.
 
-**Plans**: TBD
+**Plans**: 4/4 plans complete
+
+Plans:
+**Wave 1**
+- [x] 02-01-PLAN.md — sdeq_dsp lib, four TPT SVF types, cookbook oracle, FILT-01 design, Bell response tracer (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 02-02-PLAN.md — EqResponse vs oracle and measured filter, denormal/silence/block-invariance robustness (wave 2)
+- [x] 02-04-PLAN.md — FILT-02 response grid at 44.1/48/96 kHz, permanent negative control, 15 s runtime gate (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 02-03-PLAN.md — FILT-03 gain modulation: J metric, sub-block bound, hard-step, torture, phase gate (wave 3)
+
+**Cross-cutting constraints:**
+- Every threshold test logs a CALIBRATION line; tolerance changes are backed by measured numbers in the SUMMARY (D-05)
+
 **Research flag**: Standard pattern. Verify the SVF coefficients against the Cytomic paper.
 
 ### Phase 3: Dynamics Engine
@@ -188,7 +203,7 @@ Also build the lock-free audio-to-UI transport (sample FIFOs plus gain-reduction
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Toolchain & Logic Spike | 3/3 | Complete    | 2026-11-19 |
-| 2. Filter Core | 0/TBD | Not started | - |
+| 2. Filter Core | 4/4 | Complete    | 2026-11-23 |
 | 3. Dynamics Engine | 0/TBD | Not started | - |
 | 4. Plugin Integration & First Logic Test | 0/TBD | Not started | - |
 | 5. Monitoring & Audio-to-UI Bus | 0/TBD | Not started | - |

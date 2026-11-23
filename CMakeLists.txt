@@ -58,4 +58,11 @@ target_link_libraries(SidechainEQ
 file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/au-bundle-path.txt"
      CONTENT "$<TARGET_BUNDLE_DIR:SidechainEQ_AU>")
 
+# Framework-free DSP library (standard headers only): no JUCE link, no JUCE flags, and
+# no floating-point optimization flags that could delete the isfinite checks.
+add_library(sdeq_dsp STATIC src/dsp/Svf.cpp)
+target_include_directories(sdeq_dsp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(sdeq_dsp PUBLIC cxx_std_20)
+target_compile_options(sdeq_dsp PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Wconversion)
+
 add_subdirectory(tests)

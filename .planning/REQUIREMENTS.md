@@ -17,9 +17,9 @@
 
 ### Filters (FILT)
 
-- [ ] **FILT-01**: Each band can be a bell, low shelf, or high shelf with frequency (20 Hz–20 kHz), Q/width, and static gain
-- [ ] **FILT-02**: Filter magnitude response matches the analytic/RBJ reference within a stated tolerance at 44.1, 48, and 96 kHz
-- [ ] **FILT-03**: Modulating band gain every sample/sub-block produces no clicks, zipper noise, or instability
+- [x] **FILT-01**: Each band can be a bell, low shelf, or high shelf with frequency (20 Hz–20 kHz), Q/width, and static gain
+- [x] **FILT-02**: Filter magnitude response matches the analytic/RBJ reference within a stated tolerance at 44.1, 48, and 96 kHz
+- [x] **FILT-03**: Modulating band gain every sample/sub-block produces no clicks, zipper noise, or instability
 - [ ] **FILT-04**: The plugin has 4 bands, each can be enabled/disabled; a disabled band is bit-transparent
 
 ### Dynamics (DYN)
@@ -93,9 +93,9 @@
 | HOST-04 | Phase 1 | Complete |
 | HOST-05 | Phase 1 | Complete |
 | HOST-06 | Phase 1 | Complete |
-| FILT-01 | Phase 2 | Pending |
-| FILT-02 | Phase 2 | Pending |
-| FILT-03 | Phase 2 | Pending |
+| FILT-01 | Phase 2 | Complete |
+| FILT-02 | Phase 2 | Complete |
+| FILT-03 | Phase 2 | Complete |
 | FILT-04 | Phase 3 | Pending |
 | DYN-01 | Phase 3 | Pending |
 | DYN-02 | Phase 3 | Pending |
