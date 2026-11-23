@@ -95,3 +95,134 @@ TEST_CASE ("dyn detector: response follows the band-pass oracle")
     CHECK (worst.allFinite);
     CHECK (worst.value <= tolDb);
 }
+
+namespace {
+
+// Per-sample levels of a stereo key given as two channel vectors, on a fresh detector.
+std::vector<double> stereoLevels (const std::vector<double>& l, const std::vector<double>& r, double fs)
+{
+    sdeq::dsp::LevelDetector det;
+    det.prepare (fs, 1000.0, 1.0, sdeq::dsp::DetectorTuning {});
+    std::vector<double> out;
+    out.reserve (l.size());
+    for (std::size_t n = 0; n < l.size(); ++n)
+    {
+        const double frame[2] = { l[n], r[n] };
+        out.push_back (det.step (frame, 2));
+    }
+    return out;
+}
+
+} // namespace
+
+TEST_CASE ("dyn detector: stereo link is symmetric")
+{
+    constexpr double fs = 48000.0;
+    auto a = sdeq::test::whiteNoise (48000, 11);
+    auto b = sdeq::test::whiteNoise (48000, 12);
+    for (auto& v : a) v *= 0.3;
+    for (auto& v : b) v *= 0.3;
+    const std::vector<double> zero (a.size(), 0.0);
+    std::vector<double> negA (a.size());
+    for (std::size_t i = 0; i < a.size(); ++i) negA[i] = -a[i];
+
+    // (1) mono {a} vs stereo {a, a}
+    sdeq::dsp::LevelDetector mono;
+    mono.prepare (fs, 1000.0, 1.0, sdeq::dsp::DetectorTuning {});
+    std::vector<double> monoLv;
+    for (std::size_t n = 0; n < a.size(); ++n)
+        monoLv.push_back (mono.step (&a[n], 1));
+    CHECK (monoLv == stereoLevels (a, a, fs));
+    // (2) L-only vs R-only
+    CHECK (stereoLevels (a, zero, fs) == stereoLevels (zero, a, fs));
+    // (3) anti-phase
+    CHECK (stereoLevels (a, negA, fs) == stereoLevels (a, a, fs));
+    // (4) swapped channels
+    CHECK (stereoLevels (a, b, fs) == stereoLevels (b, a, fs));
+
+    // (5) centered tone is 10*log10(2) above the same tone in one channel only
+    const auto t = sdeq::test::toneWithFade (1000.0, std::pow (10.0, -10.0 / 20.0), fs, 48000, 0);
+    const std::size_t w = sdeq::test::wholePeriodWindow (fs, 1000.0, 0.5);
+    auto meanLevel = [&] (const std::vector<double>& l, const std::vector<double>& r)
+    {
+        sdeq::dsp::LevelDetector det;
+        det.prepare (fs, 1000.0, 1.0, sdeq::dsp::DetectorTuning {});
+        double sum = 0.0;
+        for (std::size_t n = 0; n < l.size(); ++n)
+        {
+            const double frame[2] = { l[n], r[n] };
+            det.step (frame, 2);
+            if (n >= l.size() - w)
+                sum += det.meanSquare();
+        }
+        return 10.0 * std::log10 (2.0 * sum / static_cast<double> (w));
+    };
+    const std::vector<double> z (t.size(), 0.0);
+    const double diff = meanLevel (t, t) - meanLevel (t, z);
+    const double err = std::abs (diff - 10.0 * std::log10 (2.0));
+    sdeq::test::logCalibration ("dyn detector stereo link", err, 0.01);
+    CHECK (err <= 0.01);
+}
+
+TEST_CASE ("dyn detector: non-finite key and silence decay to the floor")
+{
+    constexpr double fs = 48000.0;
+    sdeq::dsp::LevelDetector det;
+    det.prepare (fs, 1000.0, 1.0, sdeq::dsp::DetectorTuning {});
+    bool finite = true;
+    auto feed = [&] (double l, double r)
+    {
+        const double frame[2] = { l, r };
+        finite = finite && std::isfinite (det.step (frame, 2)) && std::isfinite (det.levelDb());
+    };
+    auto tone = [&] (std::size_t n)
+    {
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            const double v = 0.5 * std::sin (2.0 * std::numbers::pi * 1000.0 * static_cast<double> (i) / fs);
+            feed (v, v);
+        }
+    };
+    const double bad[3] = { std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity(),
+                            -std::numeric_limits<double>::infinity() };
+
+    tone (24000);
+    for (int i = 0; i < 100; ++i)
+        feed (bad[i % 3], bad[i % 3]);
+    tone (4800);
+    for (int i = 0; i < (1 << 20); ++i)
+        feed (0.0, 0.0);
+
+    CHECK (finite);
+    CHECK (det.meanSquare() == 0.0);
+    CHECK (det.levelDb() == sdeq::dsp::kLevelFloorDb);
+    CHECK (det.bandOutput (0) == 0.0);
+    CHECK (det.bandOutput (1) == 0.0);
+}
+
+TEST_CASE ("dyn detector: absent key reads the floor")
+{
+    constexpr double fs = 48000.0;
+    const double frame[5] = { 0.3, -0.2, 0.9, 0.9, 0.9 };
+
+    sdeq::dsp::LevelDetector det;
+    det.prepare (fs, 1000.0, 1.0, sdeq::dsp::DetectorTuning {});
+    CHECK (det.step (nullptr, 2) == -120.0);
+    CHECK (det.step (frame, 0) == -120.0);
+    CHECK (det.step (frame, -1) == -120.0);
+
+    sdeq::dsp::LevelDetector a, b;
+    a.prepare (fs, 1000.0, 1.0, sdeq::dsp::DetectorTuning {});
+    b.prepare (fs, 1000.0, 1.0, sdeq::dsp::DetectorTuning {});
+    CHECK (a.step (frame, 5) == b.step (frame, 2));
+
+    for (int i = 0; i < 4800; ++i)
+    {
+        const double v = 0.5 * std::sin (2.0 * std::numbers::pi * 1000.0 * i / fs);
+        det.step (&v, 1);
+    }
+    CHECK (det.meanSquare() > 0.0);
+    for (int i = 0; i < (1 << 20); ++i)
+        det.step (nullptr, 0);
+    CHECK (det.meanSquare() == 0.0);
+}
