@@ -107,7 +107,7 @@ Plans:
   4. A disabled band is bit-transparent, and an engine with all bands at rest nulls against the input.
   5. Setting the detector frequency independently moves where the band listens without moving where it cuts.
 
-**Plans**: 3/5 plans executed
+**Plans**: 4/5 plans executed
 
 Plans:
 **Wave 1**
@@ -120,7 +120,7 @@ Plans:
 - [x] 03-03-PLAN.md — Step-response timing, 60 Hz THD with teeth (DYN-07), independent detector frequency (DYN-03)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 03-04-PLAN.md — DynamicEqEngine: series bands, pre-EQ key, disabled-band transparency, at-rest null, key routing and no-key policy (FILT-04, DYN-04)
+- [x] 03-04-PLAN.md — DynamicEqEngine: series bands, pre-EQ key, disabled-band transparency, at-rest null, key routing and no-key policy (FILT-04, DYN-04)
 
 **Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 03-05-PLAN.md — Block-size and sample-rate invariance (DYN-08), robustness, QUAL-01 phase gate, Phase 4 hand-off
@@ -224,7 +224,7 @@ Also build the lock-free audio-to-UI transport (sample FIFOs plus gain-reduction
 |-------|----------------|--------|-----------|
 | 1. Toolchain & Logic Spike | 3/3 | Complete    | 2026-11-19 |
 | 2. Filter Core | 4/4 | Complete    | 2026-11-23 |
-| 3. Dynamics Engine | 3/5 | In Progress | - |
+| 3. Dynamics Engine | 4/5 | In Progress | - |
 | 4. Plugin Integration & First Logic Test | 0/TBD | Not started | - |
 | 5. Monitoring & Audio-to-UI Bus | 0/TBD | Not started | - |
 | 6. Custom UI — Curve & Meters | 0/TBD | Not started | - |
