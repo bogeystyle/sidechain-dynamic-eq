@@ -107,14 +107,14 @@ Plans:
   4. A disabled band is bit-transparent, and an engine with all bands at rest nulls against the input.
   5. Setting the detector frequency independently moves where the band listens without moving where it cuts.
 
-**Plans**: 1/5 plans executed
+**Plans**: 2/5 plans executed
 
 Plans:
 **Wave 1**
 - [x] 03-01-PLAN.md — Tracer (key -> detector -> gain computer -> ballistics -> band gain), gain computer G1, ballistics B1-B3
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 03-02-PLAN.md — Detector calibration and band-pass response (DYN-02), static curve, DYN-06 oracle sweep at 3 rates
+- [x] 03-02-PLAN.md — Detector calibration and band-pass response (DYN-02), static curve, DYN-06 oracle sweep at 3 rates
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 03-03-PLAN.md — Step-response timing, 60 Hz THD with teeth (DYN-07), independent detector frequency (DYN-03)
@@ -224,7 +224,7 @@ Also build the lock-free audio-to-UI transport (sample FIFOs plus gain-reduction
 |-------|----------------|--------|-----------|
 | 1. Toolchain & Logic Spike | 3/3 | Complete    | 2026-11-19 |
 | 2. Filter Core | 4/4 | Complete    | 2026-11-23 |
-| 3. Dynamics Engine | 1/5 | In Progress | - |
+| 3. Dynamics Engine | 2/5 | In Progress | - |
 | 4. Plugin Integration & First Logic Test | 0/TBD | Not started | - |
 | 5. Monitoring & Audio-to-UI Bus | 0/TBD | Not started | - |
 | 6. Custom UI — Curve & Meters | 0/TBD | Not started | - |
