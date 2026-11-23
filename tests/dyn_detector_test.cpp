@@ -2,6 +2,8 @@
 
 #include <cmath>
 #include <cstddef>
+#include <limits>
+#include <string>
 #include <numbers>
 #include <vector>
 
@@ -17,14 +19,23 @@ double measureLevelDb (const std::vector<double>& key, double fs, double detHz, 
     sdeq::dsp::LevelDetector det;
     det.prepare (fs, detHz, q, sdeq::dsp::DetectorTuning {});
 
-    double sum = 0.0;
+    double sum = 0.0, powSum = 0.0;
     for (std::size_t n = 0; n < key.size(); ++n)
     {
         det.step (&key[n], 1);
         if (n >= key.size() - windowSamples)
+        {
             sum += det.meanSquare();
+            powSum += std::pow (10.0, det.levelDb() / 10.0);
+        }
     }
-    return 10.0 * std::log10 (2.0 * sum / static_cast<double> (windowSamples));
+    const double w = static_cast<double> (windowSamples);
+    const double fromMs = 10.0 * std::log10 (2.0 * sum / w);
+    // levelDb() must carry the same factor 2 (sine peak reference) as the ms-based reading.
+    const double fromLevel = 10.0 * std::log10 (powSum / w);
+    if (std::abs (fromLevel - fromMs) > 1e-9)
+        return std::numeric_limits<double>::quiet_NaN();
+    return fromMs;
 }
 
 } // namespace
