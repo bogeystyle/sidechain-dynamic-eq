@@ -107,7 +107,27 @@ Plans:
   4. A disabled band is bit-transparent, and an engine with all bands at rest nulls against the input.
   5. Setting the detector frequency independently moves where the band listens without moving where it cuts.
 
-**Plans**: TBD
+**Plans**: 5 plans
+
+Plans:
+**Wave 1**
+- [ ] 03-01-PLAN.md — Tracer (key -> detector -> gain computer -> ballistics -> band gain), gain computer G1, ballistics B1-B3
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 03-02-PLAN.md — Detector calibration and band-pass response (DYN-02), static curve, DYN-06 oracle sweep at 3 rates
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 03-03-PLAN.md — Step-response timing, 60 Hz THD with teeth (DYN-07), independent detector frequency (DYN-03)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 03-04-PLAN.md — DynamicEqEngine: series bands, pre-EQ key, disabled-band transparency, at-rest null, key routing and no-key policy (FILT-04, DYN-04)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 03-05-PLAN.md — Block-size and sample-rate invariance (DYN-08), robustness, QUAL-01 phase gate, Phase 4 hand-off
+
+**Cross-cutting constraints:**
+- Every threshold test logs a CALIBRATION line; a failing threshold with a correct implementation stops the plan and is reported (D-05, D-17)
+
 **Research flag**: Standard pattern.
 
 ### Phase 4: Plugin Integration & First Logic Test
