@@ -76,7 +76,10 @@ public:
         {
             const double y = tick (bp_.coeffs(), states_[c], key[c]);
             outputs_[c] = y;
-            p += y * y;
+            // Square in its own statement: a fused multiply-add here would round the channels
+            // differently and make the sum depend on channel order.
+            const double square = y * y;
+            p += square;
         }
         for (std::size_t c = used; c < outputs_.size(); ++c)
             outputs_[c] = 0.0;
