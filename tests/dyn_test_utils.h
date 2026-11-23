@@ -68,4 +68,25 @@ inline double crossingTime (const std::vector<double>& y, std::size_t start, dou
     return std::numeric_limits<double>::quiet_NaN();
 }
 
+// Sine with an optional raised-cosine fade-in over the first fadeSamples (0 = none).
+inline std::vector<double> toneWithFade (double freqHz, double amp, double fs, std::size_t n, std::size_t fadeSamples)
+{
+    std::vector<double> x (n);
+    for (std::size_t i = 0; i < n; ++i)
+    {
+        double g = 1.0;
+        if (i < fadeSamples)
+            g = 0.5 * (1.0 - std::cos (std::numbers::pi * static_cast<double> (i) / static_cast<double> (fadeSamples)));
+        x[i] = g * amp * std::sin (2.0 * std::numbers::pi * freqHz * static_cast<double> (i) / fs);
+    }
+    return x;
+}
+
+// Sample count of the longest whole-period averaging window, M = round(k fs / f) for the largest
+// integer k >= 1 with k fs / f <= maxSeconds fs, so the 2f ripple of a mean-square averages out.
+inline std::size_t wholePeriodWindow (double fs, double freqHz, double maxSeconds)
+{
+    return 1; // RED stub
+}
+
 } // namespace sdeq::test
