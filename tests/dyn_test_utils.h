@@ -130,12 +130,22 @@ inline std::vector<int> fixedPartition (std::size_t total, int blockSize)
     return parts;
 }
 
-// Random block sizes uniform in [0, maxBlock] (zero-length blocks included), last block trimmed
+// Random block sizes: one block in eight is zero-length, the rest uniform in [1, maxBlock]
+// (a plain uniform draw over [0, maxBlock] would almost never hit 0). The last block is trimmed
 // so the sum is exact. Same seed gives the same partition.
 inline std::vector<int> randomPartition (std::size_t total, std::uint32_t seed, int maxBlock)
 {
-    (void) seed; (void) maxBlock;
-    std::vector<int> parts { static_cast<int> (total) };
+    std::mt19937 rng (seed);
+    std::uniform_int_distribution<int> d (1, maxBlock);
+    std::uniform_int_distribution<int> zero (0, 7);
+    std::vector<int> parts;
+    for (std::size_t done = 0; done < total;)
+    {
+        const int draw = zero (rng) == 0 ? 0 : d (rng);
+        const std::size_t len = std::min (total - done, static_cast<std::size_t> (draw));
+        parts.push_back (static_cast<int> (len));
+        done += len;
+    }
     return parts;
 }
 
