@@ -7,7 +7,10 @@ include(Catch)
 
 add_executable(sdeq_tests smoke_test.cpp layout_rules_test.cpp monitor_mix_test.cpp
                svf_oracle_test.cpp svf_design_test.cpp svf_response_test.cpp
-               svf_eq_response_test.cpp svf_robust_test.cpp svf_modulation_test.cpp)
+               svf_eq_response_test.cpp svf_robust_test.cpp svf_modulation_test.cpp
+               dyn_band_test.cpp dyn_gain_computer_test.cpp dyn_ballistics_test.cpp
+               dyn_detector_test.cpp dyn_band_dynamics_test.cpp dyn_engine_test.cpp
+               dyn_engine_invariance_test.cpp dyn_engine_robust_test.cpp)
 target_include_directories(sdeq_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(sdeq_tests PRIVATE sdeq_dsp Catch2::Catch2WithMain)
 

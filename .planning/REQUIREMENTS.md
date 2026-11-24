@@ -20,18 +20,18 @@
 - [x] **FILT-01**: Each band can be a bell, low shelf, or high shelf with frequency (20 Hz–20 kHz), Q/width, and static gain
 - [x] **FILT-02**: Filter magnitude response matches the analytic/RBJ reference within a stated tolerance at 44.1, 48, and 96 kHz
 - [x] **FILT-03**: Modulating band gain every sample/sub-block produces no clicks, zipper noise, or instability
-- [ ] **FILT-04**: The plugin has 4 bands, each can be enabled/disabled; a disabled band is bit-transparent
+- [x] **FILT-04**: The plugin has 4 bands, each can be enabled/disabled; a disabled band is bit-transparent
 
 ### Dynamics (DYN)
 
-- [ ] **DYN-01**: Each band has threshold, ratio, max cut (range), attack, and release controls
-- [ ] **DYN-02**: Each band's detector hears only a band-pass filtered copy of its key signal
-- [ ] **DYN-03**: Each band's detector frequency defaults to the band frequency and can optionally be set independently
-- [ ] **DYN-04**: Each band chooses its key source: internal (own input) or external (sidechain)
+- [x] **DYN-01**: Each band has threshold, ratio, max cut (range), attack, and release controls
+- [x] **DYN-02**: Each band's detector hears only a band-pass filtered copy of its key signal
+- [x] **DYN-03**: Each band's detector frequency defaults to the band frequency and can optionally be set independently
+- [x] **DYN-04**: Each band chooses its key source: internal (own input) or external (sidechain)
 - [ ] **DYN-05**: An external-keyed band falls back to internal (or no reduction — decided in Phase 3) when no sidechain is connected, never producing garbage or NaN
-- [ ] **DYN-06**: A tone in the key signal inside a band's detector range causes gain reduction; a tone outside it does not
-- [ ] **DYN-07**: Attack/release timing measured from a step input matches the set values within tolerance, with no audible pumping/distortion on low-frequency (60 Hz) keys
-- [ ] **DYN-08**: Output is identical regardless of host block size (1 to 4096 samples) and is correct at 44.1/48/96 kHz
+- [x] **DYN-06**: A tone in the key signal inside a band's detector range causes gain reduction; a tone outside it does not
+- [x] **DYN-07**: Attack/release timing measured from a step input matches the set values within tolerance, with no audible pumping/distortion on low-frequency (60 Hz) keys
+- [x] **DYN-08**: Output is identical regardless of host block size (1 to 4096 samples) and is correct at 44.1/48/96 kHz
 
 ### Plugin Controls & State (CTRL)
 
@@ -58,7 +58,7 @@
 
 ### Quality & Release (QUAL)
 
-- [ ] **QUAL-01**: Offline Catch2 test suite covers DSP (filters, detector, gain computer, engine) and runs via `ctest` without a DAW
+- [x] **QUAL-01**: Offline Catch2 test suite covers DSP (filters, detector, gain computer, engine) and runs via `ctest` without a DAW
 - [ ] **QUAL-02**: Offline `processBlock` tests cover main + stereo/mono/disabled sidechain layouts
 - [ ] **QUAL-03**: pluginval (strictness ≥ 5) passes
 - [ ] **QUAL-04**: GitHub Actions CI builds, runs tests and pluginval on macOS arm64, and uploads the built component
@@ -96,15 +96,15 @@
 | FILT-01 | Phase 2 | Complete |
 | FILT-02 | Phase 2 | Complete |
 | FILT-03 | Phase 2 | Complete |
-| FILT-04 | Phase 3 | Pending |
-| DYN-01 | Phase 3 | Pending |
-| DYN-02 | Phase 3 | Pending |
-| DYN-03 | Phase 3 | Pending |
-| DYN-04 | Phase 3 | Pending |
-| DYN-06 | Phase 3 | Pending |
-| DYN-07 | Phase 3 | Pending |
-| DYN-08 | Phase 3 | Pending |
-| QUAL-01 | Phase 3 | Pending |
+| FILT-04 | Phase 3 | Complete |
+| DYN-01 | Phase 3 | Complete |
+| DYN-02 | Phase 3 | Complete |
+| DYN-03 | Phase 3 | Complete |
+| DYN-04 | Phase 3 | Complete |
+| DYN-06 | Phase 3 | Complete |
+| DYN-07 | Phase 3 | Complete |
+| DYN-08 | Phase 3 | Complete |
+| QUAL-01 | Phase 3 | Complete |
 | HOST-07 | Phase 4 | Pending |
 | DYN-05 | Phase 4 | Pending |
 | CTRL-01 | Phase 4 | Pending |

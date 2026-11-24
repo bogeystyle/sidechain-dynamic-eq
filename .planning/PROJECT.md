@@ -12,7 +12,8 @@ A band's gain cut is driven by the sidechain track's energy **in that band's fre
 
 ### Validated
 
-(None yet — ship to validate)
+- ✓ The detector for each band hears only that band's frequency range (band-filtered detector) — Phase 3 (offline tests; in-Logic check is Phase 4)
+- ✓ Automated DSP tests (offline, no DAW) for filters, detector, and gain computer — Phases 2–3 (115 ctest cases)
 
 ### Active
 
@@ -20,10 +21,8 @@ A band's gain cut is driven by the sidechain track's energy **in that band's fre
 - [ ] Logic's Side Chain menu appears and routes another track into the plugin
 - [ ] 2–4 independent dynamic EQ bands (bell, plus low/high shelf), each with frequency, Q/width, threshold, ratio or max cut, attack, release
 - [ ] Each band chooses its detector source: internal (own input) or external (sidechain)
-- [ ] The detector for each band hears only that band's frequency range (band-filtered detector)
 - [ ] Custom UI with an EQ curve display showing bands and live gain reduction
 - [ ] Live spectrum analyzer showing main and sidechain signals so masking is visible
-- [ ] Automated DSP tests (offline, no DAW) for filters, detector, and gain computer
 - [ ] Passes `auval` validation
 - [ ] Portfolio-ready repo: README with screenshots/audio demo, build instructions, CI build
 
@@ -58,9 +57,12 @@ A band's gain cut is driven by the sidechain track's energy **in that band's fre
 |----------|-----------|---------|
 | Dynamic EQ instead of true multiband | Masking use cases want a movable, tight band; no crossover phase shift; less complex | — Pending |
 | Audio Unit via JUCE | Logic only loads AU; JUCE handles AU wrapper + sidechain bus | — Pending |
-| De-risk Logic loading first (spike before DSP) | Biggest unknown is toolchain/signing/sidechain in Logic, not the DSP | — Pending |
+| De-risk Logic loading first (spike before DSP) | Biggest unknown is toolchain/signing/sidechain in Logic, not the DSP | ✓ Good: Phase 1 verdict GO |
 | Full spectrum analyzer in v1 UI | Charlie's choice — shows masking visually, strong demo value | — Pending |
 | Phases split at natural testing points | Charlie's preference over a fixed phase count | — Pending |
+| Detector: band-pass (Q = band Q) into a short mean-square (0.5 cycles of f_det); attack/release smoothing in dB after a fixed 6 dB soft-knee gain computer | Fast, accurate in-band detection; timing is defined as time constants | ✓ Good (Phase 3): 60 Hz key THD −47.8 dB worst; times within 6% of settings. Charlie judges the feel by ear in Phase 4 |
+| Max cut clamps the reduction before smoothing (D-20) | Avoids release wind-up | ✓ Accepted: under-reaches max cut by ≤ ~0.12 dB, never over-cuts |
+| Per-sample engine loop with no block-rate logic | Bit-identical output at any host block size | ✓ Good (Phase 3): identical at 1–4096 samples and random splits |
 
 ## Evolution
 
@@ -80,4 +82,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-17 after initialization*
+*Last updated: 2026-11-24 after Phase 3*
