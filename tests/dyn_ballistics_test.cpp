@@ -235,3 +235,31 @@ TEST_CASE ("dyn ballistics: snap, tie and non-finite target")
     REQUIRE (badRuns == 4);
     CHECK (violations == 0);
 }
+
+TEST_CASE ("dyn ballistics: slow attack toward a tiny target engages and keeps rising")
+{
+    constexpr double fs = 48000.0;
+    constexpr double target = 0.01;
+    const double a = dsp::onePoleCoef (1.0, fs); // 1000 ms attack
+    dsp::Ballistics b;
+    b.setCoefficients (a, a);
+
+    double prev = b.step (target);
+    CHECK (prev > 0.0);
+    bool rising = true;
+    for (int n = 0; n < 1000; ++n)
+    {
+        const double v = b.step (target);
+        rising = rising && v > prev;
+        prev = v;
+    }
+    CHECK (rising);
+
+    // Release to rest still snaps to exactly 0.
+    dsp::Ballistics c;
+    c.setCoefficients (0.5, 0.5);
+    c.step (1.0);
+    for (int n = 0; n < 200; ++n)
+        c.step (0.0);
+    CHECK (c.value() == 0.0);
+}

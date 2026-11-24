@@ -290,3 +290,96 @@ TEST_CASE ("dyn band sweep: in-range tones cut and far tones do not")
     CHECK (zerosExact);
     CHECK (covered);
 }
+
+namespace {
+
+sdeq::dsp::BandParams extremeBandParams()
+{
+    sdeq::dsp::BandParams p;
+    p.enabled = true;
+    p.freqHz = 1000.0;
+    p.q = 1.0;
+    p.thresholdDb = -22.0;
+    p.ratio = 4.0;
+    p.maxCutDb = 24.0;
+    p.attackMs = 5.0;
+    p.releaseMs = 5.0;
+    return p;
+}
+
+} // namespace
+
+TEST_CASE ("dyn band: huge attack and release times are clamped and the band still releases to 0")
+{
+    constexpr double fs = 48000.0;
+    const double amp = std::pow (10.0, -10.0 / 20.0);
+
+    auto p = extremeBandParams();
+    p.attackMs = 1e308;
+    p.releaseMs = 1e308;
+    sdeq::dsp::Band huge;
+    huge.prepare (fs);
+    huge.setParams (p);
+    CHECK (huge.params().attackMs == 10000.0);
+    CHECK (huge.params().releaseMs == 10000.0);
+
+    // 10 s release at 48 kHz: 30 time constants is 300 s, so use a shorter clamp-equal check
+    // with the release time constant, then silence for long enough to snap.
+    const auto tone = runKeyTone (huge, fs, 1000.0, amp, 48000);
+    CHECK (tone.back() > 0.0);
+    sdeq::dsp::Band fast;
+    fast.prepare (fs);
+    auto q = extremeBandParams();
+    q.attackMs = 1e308;
+    q.releaseMs = 1e308;
+    fast.setParams (q);
+    runKeyTone (fast, fs, 1000.0, amp, 48000);
+    // Release 10000 ms: reduction decays by exp(-n / 480000); 480000 * ln(1e7) ~ 7.7e6 samples.
+    const auto silence = runKeyTone (fast, fs, 1000.0, 0.0, 9000000);
+    CHECK (silence.back() == 0.0);
+}
+
+TEST_CASE ("dyn band: threshold below the detector floor is clamped and silence gives no reduction")
+{
+    constexpr double fs = 48000.0;
+    auto p = extremeBandParams();
+    p.thresholdDb = -200.0;
+    sdeq::dsp::Band band;
+    band.prepare (fs);
+    band.setParams (p);
+    CHECK (band.params().thresholdDb == -100.0);
+    const auto gr = runKeyTone (band, fs, 1000.0, 0.0, 4800);
+    CHECK (band.reductionDb() == 0.0);
+    CHECK (*std::max_element (gr.begin(), gr.end()) == 0.0);
+}
+
+TEST_CASE ("dyn band: setTuning with the current tuning is a bit-identical no-op")
+{
+    constexpr double fs = 48000.0;
+    const double amp = std::pow (10.0, -10.0 / 20.0);
+    auto p = extremeBandParams();
+    p.releaseMs = 200.0;
+
+    auto run = [&] (bool callSetTuning) {
+        sdeq::dsp::Band band;
+        band.prepare (fs);
+        band.setParams (p);
+        std::vector<double> all = runKeyTone (band, fs, 1000.0, amp, 4800);
+        for (int block = 0; block < 20; ++block)
+        {
+            if (callSetTuning)
+                band.setTuning (sdeq::dsp::DetectorTuning {});
+            const auto part = runKeyTone (band, fs, 1000.0, 0.0, 240);
+            all.insert (all.end(), part.begin(), part.end());
+        }
+        return all;
+    };
+    const auto a = run (false);
+    const auto b = run (true);
+    REQUIRE (a.size() == b.size());
+    bool identical = true;
+    for (std::size_t i = 0; i < a.size(); ++i)
+        identical = identical && a[i] == b[i];
+    CHECK (identical);
+    CHECK (a.back() > 0.0); // really mid-release
+}
