@@ -23,7 +23,7 @@ Every phase ends at a natural testing point:
 
 - [x] **Phase 1: Toolchain & Logic Spike** - Pass-through AU with a sidechain bus, built without Xcode, signed, passing auval, and routing a track in Logic's Side Chain menu (go/no-go) (completed 2026-11-19)
 - [x] **Phase 2: Filter Core** - JUCE-free bell/shelf filters, proven correct and click-free under modulation by offline tests (completed 2026-11-23)
-- [ ] **Phase 3: Dynamics Engine** - Band-filtered detector, gain computer, ballistics and 4-band engine with internal/external keying, all tested offline
+- [x] **Phase 3: Dynamics Engine** - Band-filtered detector, gain computer, ballistics and 4-band engine with internal/external keying, all tested offline (completed 2026-11-24)
 - [ ] **Phase 4: Plugin Integration & First Logic Test** - Engine running in the AU with parameters, state, fallbacks; audible sidechain ducking in Logic (core value gate)
 - [ ] **Phase 5: Monitoring & Audio-to-UI Bus** - Detector listen, delta listen, and the lock-free data path the UI will read
 - [ ] **Phase 6: Custom UI — Curve & Meters** - Draggable EQ curve with live gain reduction, key-level meters, sidechain indicator
@@ -107,7 +107,7 @@ Plans:
   4. A disabled band is bit-transparent, and an engine with all bands at rest nulls against the input.
   5. Setting the detector frequency independently moves where the band listens without moving where it cuts.
 
-**Plans**: 5/5 plans executed
+**Plans**: 5/5 plans complete
 
 Plans:
 **Wave 1**
@@ -224,7 +224,7 @@ Also build the lock-free audio-to-UI transport (sample FIFOs plus gain-reduction
 |-------|----------------|--------|-----------|
 | 1. Toolchain & Logic Spike | 3/3 | Complete    | 2026-11-19 |
 | 2. Filter Core | 4/4 | Complete    | 2026-11-23 |
-| 3. Dynamics Engine | 5/5 | In Progress | - |
+| 3. Dynamics Engine | 5/5 | Complete    | 2026-11-24 |
 | 4. Plugin Integration & First Logic Test | 0/TBD | Not started | - |
 | 5. Monitoring & Audio-to-UI Bus | 0/TBD | Not started | - |
 | 6. Custom UI — Curve & Meters | 0/TBD | Not started | - |
