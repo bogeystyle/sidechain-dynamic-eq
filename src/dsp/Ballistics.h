@@ -31,7 +31,8 @@ inline double flooredTauSec (double userMs, double detectorHz, double minCycles)
 // Smooth-branching one-pole on the gain reduction in dB, run after the gain computer (D-08):
 // r = target + a * (r - target), with a the attack coefficient while the target is above r and
 // the release coefficient otherwise. A tie (target == r) takes the release branch and leaves r
-// unchanged. r below kReductionSnapDb (or NaN) snaps to exact 0.
+// unchanged. While the target is 0, r below kReductionSnapDb snaps to exact 0; non-finite r
+// always does.
 class Ballistics
 {
 public:
@@ -47,7 +48,9 @@ public:
         const double target = std::isfinite (targetDb) && targetDb > 0.0 ? targetDb : 0.0;
         const double a = target > r_ ? attack_ : release_;
         r_ = target + a * (r_ - target);
-        if (! (r_ >= kReductionSnapDb))
+        // Snap only on the way to rest: while attacking toward a tiny positive target the first
+        // steps are below the threshold and must not be reset.
+        if (! std::isfinite (r_) || (target == 0.0 && r_ < kReductionSnapDb) || r_ < 0.0)
             r_ = 0.0;
         return r_;
     }

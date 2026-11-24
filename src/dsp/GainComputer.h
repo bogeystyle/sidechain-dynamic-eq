@@ -9,6 +9,9 @@ namespace sdeq::dsp {
 inline constexpr double kKneeDb = 6.0;
 inline constexpr double kMaxRatio = 100.0;
 inline constexpr double kMaxCutLimitDb = 48.0;
+inline constexpr double kMaxTimeMs = 10000.0;       // attack/release engine ceiling
+inline constexpr double kMinThresholdDb = -100.0;   // keeps the knee start above the -120 dB detector floor
+inline constexpr double kMaxThresholdDb = 24.0;
 
 // Cut-only gain computer with a quadratic soft knee (Giannoulis, Massberg, Reiss). Returns the
 // gain reduction in dB, always >= 0 and never above the sanitized max cut. With s = 1 - 1/ratio,

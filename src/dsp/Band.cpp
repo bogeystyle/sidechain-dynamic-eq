@@ -19,13 +19,23 @@ BandParams sanitize (BandParams p, const BandParams& previous) noexcept
     p.freqHz = keepFinite (p.freqHz, previous.freqHz);
     p.q = keepFinite (p.q, previous.q);
     p.gainDb = keepFinite (p.gainDb, previous.gainDb);
-    p.thresholdDb = keepFinite (p.thresholdDb, previous.thresholdDb);
+    p.thresholdDb = std::clamp (keepFinite (p.thresholdDb, previous.thresholdDb), kMinThresholdDb, kMaxThresholdDb);
     p.ratio = std::clamp (keepFinite (p.ratio, previous.ratio), 1.0, kMaxRatio);
     p.maxCutDb = std::clamp (keepFinite (p.maxCutDb, previous.maxCutDb), 0.0, kMaxCutLimitDb);
-    p.attackMs = std::max (keepFinite (p.attackMs, previous.attackMs), 0.0);
-    p.releaseMs = std::max (keepFinite (p.releaseMs, previous.releaseMs), 0.0);
+    p.attackMs = std::clamp (keepFinite (p.attackMs, previous.attackMs), 0.0, kMaxTimeMs);
+    p.releaseMs = std::clamp (keepFinite (p.releaseMs, previous.releaseMs), 0.0, kMaxTimeMs);
     p.detectorFreqHz = keepFinite (p.detectorFreqHz, previous.detectorFreqHz);
     return p;
+}
+
+// A non-finite field keeps its previous value (D-01 style); the detector and ballistics floors
+// handle the rest of the range.
+DetectorTuning sanitizeTuning (DetectorTuning t, const DetectorTuning& d) noexcept
+{
+    t.integrationCycles = keepFinite (t.integrationCycles, d.integrationCycles);
+    t.minIntegrationMs = keepFinite (t.minIntegrationMs, d.minIntegrationMs);
+    t.minBallisticCycles = keepFinite (t.minBallisticCycles, d.minBallisticCycles);
+    return t;
 }
 
 // D-06: the detector listens at the band frequency, or at its own when it does not follow.
@@ -71,8 +81,11 @@ void Band::setParams (const BandParams& requested) noexcept
 
 void Band::setTuning (const DetectorTuning& tuning) noexcept
 {
-    tuning_ = tuning;
-    detector_.setTuning (tuning);
+    const DetectorTuning t = sanitizeTuning (tuning, tuning_);
+    if (t == tuning_)
+        return; // nothing changed: skip the exp work, state stays put
+    tuning_ = t;
+    detector_.setTuning (t);
     updateBallistics();
 }
 

@@ -15,6 +15,8 @@ struct DetectorTuning
     double integrationCycles { 0.5 };  // mean-square time constant, in detector cycles
     double minIntegrationMs { 0.2 };   // lower bound on that time constant
     double minBallisticCycles { 1.0 }; // floor on attack and release, in detector cycles
+
+    bool operator== (const DetectorTuning&) const = default;
 };
 
 inline constexpr int kMaxKeyChannels = 2;
