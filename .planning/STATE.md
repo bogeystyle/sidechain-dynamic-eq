@@ -20,10 +20,10 @@ progress:
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-11-17)
+See: .planning/PROJECT.md (updated 2026-11-24)
 
 **Core value:** A band's gain cut is driven by the sidechain track's energy in that band's frequency range, and it works reliably in Logic Pro with the Side Chain menu.
-**Current focus:** Phase 3 — Dynamics Engine
+**Current focus:** Phase 4 — Plugin Integration & First Logic Test
 
 ## Current Position
 
@@ -63,6 +63,10 @@ Recent decisions affecting current work:
 - [Phase 1]: Use ctest --no-tests=error wherever a -R filter must match something — Plain ctest -R exits 0 with No tests were found on CMake 4.4.5, so a broken build or missing test passes a verify chain vacuously
 - [Phase 1]: AU identity frozen: aufx/Sdeq/Chrl (Charlie: Sidechain Dynamic EQ); CLT-only build verdict GO
 - [Phase 1]: Phase 1 verdict GO; sidechain flag stays ON (A/B waived)
+- [Phase 3]: Engine design D-06..D-19 (band-pass mean-square detector with Q = band Q, dB ballistics after a fixed 6 dB knee, 4 bands in series, pre-EQ internal key, NoKeyPolicy UseInternal default). Phase 4 makes the final DYN-05 call
+- [Phase 3]: D-20 max cut clamps before smoothing (≤ ~0.12 dB under-reach); D-21 asymmetric attack/release timing is ≤0.24% rate-dependent; both are consequences of the detector's designed ripple
+- [Phase 3]: Linking sdeq_dsp into the plugin target (IN-02) moves to Phase 4 plan 1; Phase 3 review info items IN-01..IN-04 are deferred to Phase 4 (03-REVIEW-DISPOSITION.md)
+- [Phase 3]: From Phase 3 on, each phase is a draft PR on GitHub (PR #1 = Phase 3); merging needs Charlie's OK
 
 ### Pending Todos
 
@@ -70,11 +74,11 @@ None yet.
 
 ### Blockers/Concerns
 
-- Phase 1 unknowns: CLT-only AU build, ad-hoc signing in Logic 11.0.1 on Sonoma 14.3.1, sidechain bus default-enabled flag, AU code choice
 - In-Logic checks are manual (Charlie, or computer-use with permission)
+- [Phase 3] For Charlie to judge by ear in Phase 4: detector Q = band Q, attack/release as time constants, fixed 6 dB knee, the 1/f_det attack floor (~31 ms effective at 60 Hz), and the detector ripple trade-off (DetectorTuning.integrationCycles)
 
 ## Session Continuity
 
-Last session: 2026-11-19T02:08:25.852Z
+Last session: 2026-11-24
 Stopped at: Phase 3 complete, ready to plan Phase 4
 Resume file: None
