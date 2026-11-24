@@ -145,7 +145,30 @@ Plans:
   4. Saving and reopening the Logic project restores every setting. A golden test fails if any parameter ID ever changes.
   5. What Logic sends when no sidechain source is selected is recorded, and the fallback behavior is decided and tested.
 
-**Plans**: TBD
+**Plans**: 7 plans
+
+Plans:
+**Wave 1**
+- [ ] 04-01-PLAN.md — Tracer: 55-param layout drives the engine in processBlock; sdeq_plugin_tests + makeOracleEngine helper; IN-02 link; auval
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 04-02-PLAN.md — ParamMap unit tests, IN-01/IN-04 engine tidy, HOST-07 latency/tail + all-bands-off transparency
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 04-03-PLAN.md — Charlie's freeze decision, golden param file (CTRL-01), state save/restore (CTRL-02)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 04-04-PLAN.md — Control-rate smoothing, bypass crossfade + output gain, no-alloc proof (CTRL-03/04)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 04-05-PLAN.md — Band enable fade + first-block rule F4, IN-03 key-presence, layout matrix + no-key fallback (DYN-05, QUAL-02)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 04-06-PLAN.md — Key probe diagnostics, Logic protocol and decisions docs
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 04-07-PLAN.md — pluginval (approval gate) + full gate (QUAL-03), Charlie's Logic run
+
 **Research flag**: Light. Logic's no-source sidechain behavior and its bypass semantics.
 
 ### Phase 5: Monitoring & Audio-to-UI Bus
