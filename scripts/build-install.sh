@@ -25,7 +25,7 @@ cmake -S "$ROOT" -B "$ROOT/build" -G Ninja \
     -DCMAKE_OSX_ARCHITECTURES=arm64 \
     -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
     ${ARGS[@]+"${ARGS[@]}"}
-cmake --build "$ROOT/build" --target SidechainEQ_AU sdeq_tests sdeq_plugin_tests
+cmake --build "$ROOT/build" --target SidechainEQ_AU sdeq_tests sdeq_plugin_tests sdeq_rt_tests
 
 BUNDLE="$(cat "$ROOT/build/au-bundle-path.txt")"
 NAME="$(basename "$BUNDLE")"

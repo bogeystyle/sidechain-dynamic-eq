@@ -28,9 +28,9 @@ add_executable(sdeq_plugin_tests ${SDEQ_PLUGIN_SOURCES} plugin_tracer_test.cpp p
                plugin_smoothing_test.cpp plugin_bypass_gain_test.cpp)
 # The allocation-counting executable replaces global operator new, so it is separate and shares
 # only the plugin sources (same linkage option B).
-#RT_ADD
+add_executable(sdeq_rt_tests ${SDEQ_PLUGIN_SOURCES} alloc_counter.cpp plugin_rt_safety_test.cpp)
 
-foreach(plugin_test_target sdeq_plugin_tests)#RT_FE
+foreach(plugin_test_target sdeq_plugin_tests sdeq_rt_tests)
     target_include_directories(${plugin_test_target} PRIVATE ${PROJECT_SOURCE_DIR}/src)
     target_compile_definitions(${plugin_test_target} PRIVATE
         SDEQ_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden"
@@ -47,6 +47,7 @@ foreach(plugin_test_target sdeq_plugin_tests)#RT_FE
         Catch2::Catch2WithMain)
 endforeach()
 catch_discover_tests(sdeq_plugin_tests DISCOVERY_MODE PRE_TEST)
+catch_discover_tests(sdeq_rt_tests DISCOVERY_MODE PRE_TEST)
 
 # Shell test for the version bump script (runs on temp fixtures, not VERSION).
 add_test(NAME bump_version COMMAND bash "${PROJECT_SOURCE_DIR}/tests/scripts/bump_version_test.sh")
