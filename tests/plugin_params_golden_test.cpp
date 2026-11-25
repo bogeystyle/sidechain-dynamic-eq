@@ -76,7 +76,7 @@ TEST_CASE ("plugin_params_golden: dump equals the frozen golden file")
     const juce::File golden (SDEQ_GOLDEN_DIR "/params.golden");
     if (const char* w = std::getenv ("SDEQ_GOLDEN_WRITE"); w != nullptr && std::string (w) == "1")
     {
-        REQUIRE (golden.replaceWithText (juce::String (goldenHeader() + dump)));
+        REQUIRE (golden.replaceWithText (juce::String (goldenHeader() + dump), false, false, "\n"));
         FAIL ("golden written; rerun without SDEQ_GOLDEN_WRITE");
     }
 
