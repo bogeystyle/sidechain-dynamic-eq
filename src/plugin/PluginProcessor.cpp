@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <memory>
 
 #include "plugin/LayoutRules.h"
 #include "plugin/MonitorMix.h"
@@ -188,6 +189,11 @@ void SidechainEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
     float* const* mainBase = main.getArrayOfWritePointers();
     const float* const* keyBase = sidechain.getArrayOfReadPointers();
 
+    // Before anything overwrites main.
+    keyProbe_.publish (sdeq::classifyKey (numKey > 0 ? keyBase : nullptr, numKey, mainBase, numMain, numSamples),
+                       scBus != nullptr && scBus->isEnabled(), numKey, numMain,
+                       bypassParam_->load (std::memory_order_relaxed) >= 0.5f);
+
     const float monitor = monitorParam_->load (std::memory_order_relaxed);
     const auto monitorMode = monitor >= 1.5f   ? sdeq::MonitorMode::MainPlusSidechain
                              : monitor >= 0.5f ? sdeq::MonitorMode::Sidechain
@@ -271,6 +277,11 @@ juce::AudioProcessorEditor* SidechainEQAudioProcessor::createEditor()
     return new juce::GenericAudioProcessorEditor (*this);
 }
 
+void SidechainEQAudioProcessor::startDiagnostics()
+{
+    probeLogger_ = std::make_unique<sdeq::KeyProbeLogger> (keyProbe_);
+}
+
 const juce::String SidechainEQAudioProcessor::getProgramName (int index)
 {
     return index == 0 ? "Build " + juce::String (JucePlugin_VersionString) : juce::String();
@@ -278,5 +289,7 @@ const juce::String SidechainEQAudioProcessor::getProgramName (int index)
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
-    return new SidechainEQAudioProcessor();
+    auto processor = std::make_unique<SidechainEQAudioProcessor>();
+    processor->startDiagnostics();
+    return processor.release();
 }

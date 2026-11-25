@@ -46,7 +46,8 @@ juce_add_plugin(SidechainEQ
 set(SDEQ_PLUGIN_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/PluginProcessor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/ParameterLayout.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/PluginState.cpp)
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/PluginState.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/KeyProbe.cpp)
 
 target_sources(SidechainEQ PRIVATE ${SDEQ_PLUGIN_SOURCES})
 target_include_directories(SidechainEQ PRIVATE src)

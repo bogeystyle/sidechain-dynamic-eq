@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 
 namespace sdeq {
 
@@ -34,7 +35,7 @@ public:
     // Non-finite targets (and non-positive ones in Log mode) are ignored.
     void setTarget (double target) noexcept
     {
-        if (! acceptable (target) || target == target_)
+        if (! acceptable (target) || std::equal_to<double> {} (target, target_))
             return;
         target_ = target;
         snapped_ = false;

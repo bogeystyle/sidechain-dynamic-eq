@@ -2,10 +2,12 @@
 
 #include <array>
 #include <atomic>
+#include <memory>
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include "dsp/DynamicEqEngine.h"
+#include "plugin/KeyProbe.h"
 #include "plugin/ParameterLayout.h"
 #include "plugin/Smoothing.h"
 
@@ -47,6 +49,11 @@ public:
     void setStateInformation (const void*, int) override;
 
     juce::AudioProcessorValueTreeState& getAPVTS() noexcept { return apvts_; }
+
+    // Starts logging what the host routes into the sidechain (message thread). Only the plugin
+    // entry point calls it, so offline tests run without a logger.
+    void startDiagnostics();
+    const sdeq::KeyProbe& keyProbe() const noexcept { return keyProbe_; }
 
 private:
     // The 13 raw parameter values of one band, cached in the constructor. The audio thread
@@ -101,6 +108,9 @@ private:
     double bypassRamp_ = 1.0;                   // per-sample change, 10 ms end to end
     // Untouched copy of the dry input for one chunk (chunks never exceed kControlInterval).
     std::array<std::array<float, kControlInterval>, sdeq::dsp::DynamicEqEngine::kMaxChannels> dry_ {};
+
+    sdeq::KeyProbe keyProbe_;
+    std::unique_ptr<sdeq::KeyProbeLogger> probeLogger_;  // refers to keyProbe_, so declared after it
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SidechainEQAudioProcessor)
 };
