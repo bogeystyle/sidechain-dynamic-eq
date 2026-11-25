@@ -125,10 +125,12 @@ inline sdeq::dsp::DynamicEqEngine makeOracleEngine (double sampleRate,
                                                     const std::array<sdeq::dsp::BandParams, 4>& bands)
 {
     sdeq::dsp::DynamicEqEngine engine;
+    engine.setEnableFadeMs (5.0);
     engine.prepare (sampleRate);
     engine.setNoKeyPolicy (sdeq::dsp::NoKeyPolicy::UseInternal);
     for (std::size_t b = 0; b < bands.size(); ++b)
         engine.setBandParams (static_cast<int> (b), bands[b]);
+    engine.snapEnableFades();
     return engine;
 }
 

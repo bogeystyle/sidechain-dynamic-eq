@@ -31,6 +31,11 @@ public:
     void setDetectorTuning (const DetectorTuning& tuning) noexcept;
     void reset() noexcept;
 
+    // Band enable/disable fade in ms (default 0 = hard switch). snapEnableFades() jumps every
+    // band's fade to its target (the plugin calls it on the first control tick, F4).
+    void setEnableFadeMs (double ms) noexcept;
+    void snapEnableFades() noexcept;
+
     // In place on main. Contract:
     // 1. A band index is clamped to [0, kNumBands-1] by bandParams and band, and ignored when
     //    out of range by setBandParams.

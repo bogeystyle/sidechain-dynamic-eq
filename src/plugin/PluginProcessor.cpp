@@ -72,6 +72,7 @@ void SidechainEQAudioProcessor::prepareToPlay (double sampleRate, int samplesPer
             sampleRate, samplesPerBlock, getTotalNumInputChannels() - sc,
             getTotalNumOutputChannels(), sc);
 
+    engine_.setEnableFadeMs (5.0); // F1: band on/off fades over 5 ms
     engine_.prepare (sampleRate);
     // D1: an external-keyed band with no key feeds from the main signal (what Logic's
     // Side Chain = None gives). Not a user parameter in v1.
@@ -164,6 +165,8 @@ void SidechainEQAudioProcessor::updateBandTargets (bool snap) noexcept
         // An unchanged value makes Band::setParams a no-op, so calling this every tick is cheap.
         engine_.setBandParams (band, p);
     }
+    if (snap)
+        engine_.snapEnableFades(); // F4: a band that is on at load starts fully on
 }
 
 void SidechainEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
