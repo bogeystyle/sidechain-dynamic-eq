@@ -122,7 +122,9 @@ TEST_CASE ("plugin_bypass_gain: the bypass crossfade step is bounded by a linear
 {
     PluginFixture fx;
     constexpr int seg = 9600;
-    const auto in = makeTone (2, 2 * seg, 0.5f, 1000.0);
+    // Cosine: sample seg is a peak, where wet and dry differ most. A sine is 0 there, so even a
+    // hard switch would pass.
+    const auto in = makeTone (2, 2 * seg, 0.5f, 1000.0, true);
 
     SidechainEQAudioProcessor a, b;
     for (auto* p : { &a, &b })
@@ -206,6 +208,31 @@ TEST_CASE ("plugin_bypass_gain: a NaN in the input cannot leak into a fully bypa
                 REQUIRE (std::isfinite (out[c][i]));
                 REQUIRE (out[c][i] == in[c][i]);
             }
+}
+
+// The engine cleans NaN, so a NaN main input never reaches the crossfade. A NaN key with
+// Monitor = Sidechain does: the wet signal is NaN while the dry one is finite.
+TEST_CASE ("plugin_bypass_gain: a NaN wet signal cannot leak into a fully bypassed output")
+{
+    PluginFixture fx;
+    SidechainEQAudioProcessor proc;
+    setLayout (proc, juce::AudioChannelSet::stereo(), juce::AudioChannelSet::stereo());
+    prepareProcessor (proc, kFs, 480);
+    setParam (proc, ids::toJuceString (ids::kMonitor), 1.0f);
+
+    auto in = makeTone (4, 4800, 0.5f, 1000.0);
+    for (std::size_t c = 2; c < 4; ++c)
+        std::fill (in[c].begin(), in[c].end(), std::numeric_limits<float>::quiet_NaN());
+
+    // Not bypassed, the monitor really does output the NaN key.
+    const auto wet = processInBlocks (proc, in, 480);
+    REQUIRE (std::isnan (wet[0][100]));
+
+    prepareProcessor (proc, kFs, 480);
+    setParam (proc, ids::toJuceString (ids::kBypass), 1.0f);
+    const auto out = processInBlocks (proc, in, 480);
+    for (std::size_t c = 0; c < 2; ++c)
+        REQUIRE (sameBits (out[c], 0, in[c], 0, 4800));
 }
 
 TEST_CASE ("plugin_bypass_gain: reset keeps every parameter value and the next block is finite")
