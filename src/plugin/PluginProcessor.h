@@ -1,10 +1,20 @@
 #pragma once
 
+#include <array>
+#include <atomic>
+
 #include <juce_audio_processors/juce_audio_processors.h>
+
+#include "dsp/DynamicEqEngine.h"
+#include "plugin/ParameterLayout.h"
 
 class SidechainEQAudioProcessor : public juce::AudioProcessor
 {
 public:
+    // Parameters are applied to the engine every kControlInterval samples, counted from
+    // prepareToPlay and carried across blocks, so the output does not depend on the host's block size.
+    static constexpr int kControlInterval = 16;
+
     SidechainEQAudioProcessor();
     ~SidechainEQAudioProcessor() override = default;
 
@@ -31,8 +41,39 @@ public:
     void getStateInformation (juce::MemoryBlock&) override {}
     void setStateInformation (const void*, int) override {}
 
+    juce::AudioProcessorValueTreeState& getAPVTS() noexcept { return apvts_; }
+
 private:
-    juce::AudioParameterChoice* monitor = nullptr;
+    // The 13 raw parameter values of one band, cached in the constructor. The audio thread
+    // never looks parameters up by ID.
+    struct BandAtomics
+    {
+        std::atomic<float>* on = nullptr;
+        std::atomic<float>* type = nullptr;
+        std::atomic<float>* freq = nullptr;
+        std::atomic<float>* q = nullptr;
+        std::atomic<float>* gain = nullptr;
+        std::atomic<float>* thresh = nullptr;
+        std::atomic<float>* ratio = nullptr;
+        std::atomic<float>* maxCut = nullptr;
+        std::atomic<float>* attack = nullptr;
+        std::atomic<float>* release = nullptr;
+        std::atomic<float>* key = nullptr;
+        std::atomic<float>* detFollow = nullptr;
+        std::atomic<float>* detFreq = nullptr;
+    };
+
+    // Reads every band's atomics and hands the engine its new targets (audio thread, once per tick).
+    void updateBandTargets() noexcept;
+
+    juce::AudioProcessorValueTreeState apvts_;
+    std::atomic<float>* monitorParam_ = nullptr;
+    std::atomic<float>* outputGainParam_ = nullptr;
+    std::atomic<float>* bypassParam_ = nullptr;
+    std::array<BandAtomics, sdeq::params::kNumBands> bandAtomics_ {};
+
+    sdeq::dsp::DynamicEqEngine engine_;
+    int tickPhase_ = 0;  // samples since prepareToPlay, modulo kControlInterval
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SidechainEQAudioProcessor)
 };

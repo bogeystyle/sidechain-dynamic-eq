@@ -19,10 +19,23 @@ target_link_libraries(sdeq_tests PRIVATE sdeq_dsp Catch2::Catch2WithMain)
 catch_discover_tests(sdeq_tests DISCOVERY_MODE PRE_TEST)
 
 # Processor tests: JUCE-facing, so a separate executable (sdeq_tests stays framework-free).
-# Option A: link the SidechainEQ shared-code target, which carries the JucePlugin_* definitions.
-add_executable(sdeq_plugin_tests plugin_tracer_test.cpp)
+# Builds the plugin's own sources directly (test-linkage option B). Linking the SidechainEQ
+# shared-code target instead (option A) does not work: JUCE links its modules PRIVATE to that
+# target, so a consumer gets no JUCE include paths.
+add_executable(sdeq_plugin_tests ${SDEQ_PLUGIN_SOURCES} plugin_tracer_test.cpp)
 target_include_directories(sdeq_plugin_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
-target_link_libraries(sdeq_plugin_tests PRIVATE SidechainEQ sdeq_dsp Catch2::Catch2WithMain)
+target_compile_definitions(sdeq_plugin_tests PRIVATE
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_STANDALONE_APPLICATION=0
+    "JucePlugin_Name=\"Sidechain Dynamic EQ\""
+    "JucePlugin_VersionString=\"${PROJECT_VERSION}\""
+    SDEQ_SIDECHAIN_DEFAULT_ON=$<BOOL:${SDEQ_SIDECHAIN_DEFAULT_ON}>)
+target_link_libraries(sdeq_plugin_tests PRIVATE
+    juce::juce_audio_utils
+    juce::juce_recommended_config_flags
+    sdeq_dsp
+    Catch2::Catch2WithMain)
 catch_discover_tests(sdeq_plugin_tests DISCOVERY_MODE PRE_TEST)
 
 # Shell test for the version bump script (runs on temp fixtures, not VERSION).

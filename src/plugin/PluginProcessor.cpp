@@ -1,20 +1,63 @@
 #include "plugin/PluginProcessor.h"
 
+#include <algorithm>
+#include <cstddef>
+
 #include "plugin/LayoutRules.h"
 #include "plugin/MonitorMix.h"
+#include "plugin/ParamMap.h"
+#include "plugin/ParameterLayout.h"
 
 #include <os/log.h>
+
+// IN-02: the processor's fixed two-entry pointer arrays, the engine and the layout rules must
+// agree on channel and band counts.
+static_assert (sdeq::dsp::DynamicEqEngine::kMaxChannels == 2
+                   && sdeq::dsp::kMaxAudioChannels == sdeq::dsp::DynamicEqEngine::kMaxChannels
+                   && sdeq::dsp::kMaxKeyChannels == sdeq::dsp::DynamicEqEngine::kMaxChannels,
+               "engine channel limits and the processor's pointer arrays must agree");
+static_assert (sdeq::params::kNumBands == sdeq::dsp::DynamicEqEngine::kNumBands,
+               "parameter layout and engine must agree on the band count");
 
 SidechainEQAudioProcessor::SidechainEQAudioProcessor()
     : AudioProcessor (BusesProperties()
                           .withInput ("Input", juce::AudioChannelSet::stereo(), true)
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true)
                           .withInput ("Sidechain", juce::AudioChannelSet::stereo(),
-                                      SDEQ_SIDECHAIN_DEFAULT_ON != 0))
+                                      SDEQ_SIDECHAIN_DEFAULT_ON != 0)),
+      apvts_ (*this, nullptr, juce::Identifier ("SidechainEQ"), sdeq::params::createParameterLayout())
 {
-    addParameter (monitor = new juce::AudioParameterChoice (
-                      { "monitor", 1 }, "Monitor",
-                      juce::StringArray { "Main", "Sidechain", "Main + Sidechain" }, 0));
+    namespace ids = sdeq::params;
+
+    // The only place parameters are looked up by ID; the audio thread uses these pointers.
+    const auto raw = [this] (const juce::String& id)
+    {
+        auto* atomic = apvts_.getRawParameterValue (id);
+        jassert (atomic != nullptr);
+        return atomic;
+    };
+
+    monitorParam_ = raw (ids::toJuceString (ids::kMonitor));
+    outputGainParam_ = raw (ids::toJuceString (ids::kOutputGain));
+    bypassParam_ = raw (ids::toJuceString (ids::kBypass));
+
+    for (int band = 0; band < ids::kNumBands; ++band)
+    {
+        auto& a = bandAtomics_[static_cast<std::size_t> (band)];
+        a.on = raw (ids::bandParamId (band, ids::kOn));
+        a.type = raw (ids::bandParamId (band, ids::kType));
+        a.freq = raw (ids::bandParamId (band, ids::kFreq));
+        a.q = raw (ids::bandParamId (band, ids::kQ));
+        a.gain = raw (ids::bandParamId (band, ids::kGain));
+        a.thresh = raw (ids::bandParamId (band, ids::kThresh));
+        a.ratio = raw (ids::bandParamId (band, ids::kRatio));
+        a.maxCut = raw (ids::bandParamId (band, ids::kMaxCut));
+        a.attack = raw (ids::bandParamId (band, ids::kAttack));
+        a.release = raw (ids::bandParamId (band, ids::kRelease));
+        a.key = raw (ids::bandParamId (band, ids::kKey));
+        a.detFollow = raw (ids::bandParamId (band, ids::kDetFollow));
+        a.detFreq = raw (ids::bandParamId (band, ids::kDetFreq));
+    }
 }
 
 void SidechainEQAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
@@ -24,6 +67,12 @@ void SidechainEQAudioProcessor::prepareToPlay (double sampleRate, int samplesPer
     os_log (OS_LOG_DEFAULT, "SDEQ sr=%.0f block=%d mainIn=%d mainOut=%d sc=%d",
             sampleRate, samplesPerBlock, getTotalNumInputChannels() - sc,
             getTotalNumOutputChannels(), sc);
+
+    engine_.prepare (sampleRate);
+    // D1: an external-keyed band with no key feeds from the main signal (what Logic's
+    // Side Chain = None gives). Not a user parameter in v1.
+    engine_.setNoKeyPolicy (sdeq::dsp::NoKeyPolicy::UseInternal);
+    tickPhase_ = 0;
 }
 
 bool SidechainEQAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -33,19 +82,82 @@ bool SidechainEQAudioProcessor::isBusesLayoutSupported (const BusesLayout& layou
                                     layouts.getMainOutputChannelSet().size(), sc);
 }
 
+void SidechainEQAudioProcessor::updateBandTargets() noexcept
+{
+    for (int band = 0; band < sdeq::params::kNumBands; ++band)
+    {
+        const auto& a = bandAtomics_[static_cast<std::size_t> (band)];
+
+        sdeq::BandParamValues v;
+        v.on = a.on->load (std::memory_order_relaxed);
+        v.type = a.type->load (std::memory_order_relaxed);
+        v.freqHz = a.freq->load (std::memory_order_relaxed);
+        v.q = a.q->load (std::memory_order_relaxed);
+        v.gainDb = a.gain->load (std::memory_order_relaxed);
+        v.thresholdDb = a.thresh->load (std::memory_order_relaxed);
+        v.ratio = a.ratio->load (std::memory_order_relaxed);
+        v.maxCutDb = a.maxCut->load (std::memory_order_relaxed);
+        v.attackMs = a.attack->load (std::memory_order_relaxed);
+        v.releaseMs = a.release->load (std::memory_order_relaxed);
+        v.key = a.key->load (std::memory_order_relaxed);
+        v.detFollow = a.detFollow->load (std::memory_order_relaxed);
+        v.detFreqHz = a.detFreq->load (std::memory_order_relaxed);
+
+        // Smoothing arrives in plan 04; until then the target is applied directly. An unchanged
+        // value makes Band::setParams a no-op, so calling this every tick is cheap.
+        engine_.setBandParams (band, sdeq::toBandParams (v));
+    }
+}
+
 void SidechainEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
 
+    constexpr int kMaxCh = sdeq::dsp::DynamicEqEngine::kMaxChannels;
+
     auto main = getBusBuffer (buffer, true, 0);
     auto sidechain = getBusBuffer (buffer, true, 1);
     const auto* scBus = getBus (true, 1);
-    const int numSidechain = (scBus != nullptr && scBus->isEnabled()) ? sidechain.getNumChannels() : 0;
 
-    sdeq::applyMonitor (static_cast<sdeq::MonitorMode> (monitor->getIndex()),
-                        main.getArrayOfWritePointers(), main.getNumChannels(),
-                        sidechain.getArrayOfReadPointers(), numSidechain,
-                        buffer.getNumSamples());
+    const int numSamples = buffer.getNumSamples();
+    const int numMain = std::min (main.getNumChannels(), kMaxCh);
+    // D2: a key is present exactly when the sidechain bus is enabled and has channels. A silent
+    // key is still a key (no reduction); it never switches the band to the main signal.
+    const int numKey = (scBus != nullptr && scBus->isEnabled()) ? std::min (sidechain.getNumChannels(), kMaxCh) : 0;
+
+    float* const* mainBase = main.getArrayOfWritePointers();
+    const float* const* keyBase = sidechain.getArrayOfReadPointers();
+
+    const float monitor = monitorParam_->load (std::memory_order_relaxed);
+    const auto monitorMode = monitor >= 1.5f   ? sdeq::MonitorMode::MainPlusSidechain
+                             : monitor >= 0.5f ? sdeq::MonitorMode::Sidechain
+                                               : sdeq::MonitorMode::Main;
+
+    std::array<float*, kMaxCh> mainPtrs {};
+    std::array<const float*, kMaxCh> keyPtrs {};
+
+    // Chunks end on the 16-sample control grid, which is anchored to a counter carried across
+    // blocks: the same samples see the same parameters whatever the host's block boundaries are.
+    int done = 0;
+    while (done < numSamples)
+    {
+        const int len = std::min (numSamples - done, kControlInterval - tickPhase_);
+
+        if (tickPhase_ == 0)
+            updateBandTargets();
+        tickPhase_ = (tickPhase_ + len) % kControlInterval;
+
+        for (int c = 0; c < numMain; ++c)
+            mainPtrs[static_cast<std::size_t> (c)] = mainBase[c] + done;
+        for (int c = 0; c < numKey; ++c)
+            keyPtrs[static_cast<std::size_t> (c)] = keyBase[c] + done;
+
+        const float* const* key = numKey > 0 ? keyPtrs.data() : nullptr;
+        engine_.process (mainPtrs.data(), numMain, key, numKey, len);
+        sdeq::applyMonitor (monitorMode, mainPtrs.data(), numMain, key, numKey, len);
+
+        done += len;
+    }
 }
 
 juce::AudioProcessorEditor* SidechainEQAudioProcessor::createEditor()
