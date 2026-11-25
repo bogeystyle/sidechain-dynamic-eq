@@ -1,0 +1,147 @@
+// KeyProbe: what the host routes into the sidechain, published with atomics for a message-thread log.
+
+#include "plugin_test_helpers.h"
+
+#include "plugin/KeyProbe.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <array>
+#include <string>
+
+namespace {
+
+using namespace sdeq::test;
+using sdeq::KeyState;
+namespace ids = sdeq::params;
+
+constexpr int kN = 64;
+using Buf = std::array<float, kN>;
+
+Buf ramp (float scale)
+{
+    Buf b {};
+    for (int i = 0; i < kN; ++i)
+        b[static_cast<std::size_t> (i)] = scale * static_cast<float> (i + 1);
+    return b;
+}
+
+Planar planar (int channels, int n, float scale)
+{
+    Planar p;
+    for (int c = 0; c < channels; ++c)
+    {
+        std::vector<float> ch (static_cast<std::size_t> (n));
+        for (int i = 0; i < n; ++i)
+            ch[static_cast<std::size_t> (i)] = scale * static_cast<float> ((i % 50) + 1 + c);
+        p.push_back (ch);
+    }
+    return p;
+}
+
+} // namespace
+
+TEST_CASE ("plugin_keyprobe: no key is absent")
+{
+    const Buf m = ramp (0.01f);
+    const float* main[] { m.data(), m.data() };
+    REQUIRE (sdeq::classifyKey (nullptr, 2, main, 2, kN) == KeyState::Absent);
+    REQUIRE (sdeq::classifyKey (main, 0, main, 2, kN) == KeyState::Absent);
+}
+
+TEST_CASE ("plugin_keyprobe: an all-zero key is silent, also when the main signal is silent")
+{
+    const Buf m = ramp (0.01f), z {};
+    const float* main[] { m.data(), m.data() };
+    const float* zero[] { z.data(), z.data() };
+    REQUIRE (sdeq::classifyKey (zero, 2, main, 2, kN) == KeyState::Silent);
+    REQUIRE (sdeq::classifyKey (zero, 2, zero, 2, kN) == KeyState::Silent);
+}
+
+TEST_CASE ("plugin_keyprobe: a copy of main is identicalToMain and one changed sample makes it distinct")
+{
+    const Buf l = ramp (0.01f), r = ramp (0.02f);
+    Buf k0 = l, k1 = r;
+    const float* main[] { l.data(), r.data() };
+    const float* key[] { k0.data(), k1.data() };
+    REQUIRE (sdeq::classifyKey (key, 2, main, 2, kN) == KeyState::IdenticalToMain);
+    REQUIRE (sdeq::classifyKey (key, 1, main, 2, kN) == KeyState::IdenticalToMain);  // mono key
+    k1[kN - 1] += 0.5f;
+    REQUIRE (sdeq::classifyKey (key, 2, main, 2, kN) == KeyState::Distinct);
+    REQUIRE (sdeq::classifyKey (key, 1, main, 2, kN) == KeyState::IdenticalToMain);  // channel 0 still equal
+    k0[0] += 0.5f;
+    REQUIRE (sdeq::classifyKey (key, 1, main, 2, kN) == KeyState::Distinct);
+}
+
+TEST_CASE ("plugin_keyprobe: the processor publishes layout, state and block count")
+{
+    PluginFixture fx;
+    {
+        SidechainEQAudioProcessor proc;
+        setLayout (proc, juce::AudioChannelSet::stereo(), juce::AudioChannelSet::disabled());
+        prepareProcessor (proc, 48000.0, 480);
+        processInBlocks (proc, planar (2, 4800, 0.005f), 480);
+        const auto s = proc.keyProbe().snapshot();
+        REQUIRE (s.state == KeyState::Absent);
+        REQUIRE (s.busEnabled == 0);
+        REQUIRE (s.keyCh == 0);
+        REQUIRE (s.mainCh == 2);
+        REQUIRE (s.blocks == 10);
+    }
+    SidechainEQAudioProcessor proc;
+    setLayout (proc, juce::AudioChannelSet::stereo(), juce::AudioChannelSet::stereo());
+    prepareProcessor (proc, 48000.0, 480);
+    Planar in = planar (2, 4800, 0.005f);
+    for (const auto& ch : planar (2, 4800, 0.001f))
+        in.push_back (ch);
+    processInBlocks (proc, in, 480);
+    const auto s = proc.keyProbe().snapshot();
+    REQUIRE (s.state == KeyState::Distinct);
+    REQUIRE (s.busEnabled == 1);
+    REQUIRE (s.keyCh == 2);
+    REQUIRE (s.mainCh == 2);
+    REQUIRE (s.bypassedBlocks == 0);
+}
+
+TEST_CASE ("plugin_keyprobe: the key is compared with the main input, not the processed output")
+{
+    PluginFixture fx;
+    SidechainEQAudioProcessor proc;
+    setLayout (proc, juce::AudioChannelSet::stereo(), juce::AudioChannelSet::stereo());
+    prepareProcessor (proc, 48000.0, 480);
+    setParam (proc, ids::toJuceString (ids::kOutputGain), 6.0f);
+    Planar in = planar (2, 4800, 0.005f);
+    in.push_back (in[0]);
+    in.push_back (in[1]);
+    processInBlocks (proc, in, 480);
+    REQUIRE (proc.keyProbe().snapshot().state == KeyState::IdenticalToMain);
+}
+
+TEST_CASE ("plugin_keyprobe: bypassed blocks are counted")
+{
+    PluginFixture fx;
+    SidechainEQAudioProcessor proc;
+    setLayout (proc, juce::AudioChannelSet::stereo(), juce::AudioChannelSet::disabled());
+    prepareProcessor (proc, 48000.0, 480);
+    processInBlocks (proc, planar (2, 960, 0.005f), 480);
+    setParam (proc, ids::toJuceString (ids::kBypass), 1.0f);
+    processInBlocks (proc, planar (2, 1440, 0.005f), 480);
+    const auto s = proc.keyProbe().snapshot();
+    REQUIRE (s.blocks == 5);
+    REQUIRE (s.bypassedBlocks == 3);
+}
+
+TEST_CASE ("plugin_keyprobe: the log line format")
+{
+    sdeq::KeyProbe::Snapshot s;
+    s.busEnabled = 1;
+    s.keyCh = 2;
+    s.mainCh = 2;
+    s.state = KeyState::Distinct;
+    s.blocks = 123;
+    s.bypassedBlocks = 4;
+    REQUIRE (sdeq::formatProbe (s) == "SDEQ key bus=1 keyCh=2 mainCh=2 state=distinct blocks=123 bypassedBlocks=4");
+    REQUIRE (std::string (sdeq::toString (KeyState::Absent)) == "absent");
+    REQUIRE (std::string (sdeq::toString (KeyState::Silent)) == "silent");
+    REQUIRE (std::string (sdeq::toString (KeyState::IdenticalToMain)) == "identicalToMain");
+}
