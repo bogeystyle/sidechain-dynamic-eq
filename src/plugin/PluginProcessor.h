@@ -21,6 +21,10 @@ public:
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override {}
+    // Clears engine state only. Parameter values and smoother targets survive (auval's
+    // parameter-retention check).
+    void reset() override;
+    juce::AudioProcessorParameter* getBypassParameter() const override { return bypassParameter_; }
     bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
 
@@ -74,6 +78,8 @@ private:
     // Reads every band's atomics, smooths them and hands the engine its new targets (audio thread,
     // once per tick). snap = jump the smoothers to their targets (first tick after prepareToPlay).
     void updateBandTargets (bool snap) noexcept;
+    // Output gain and bypass targets, read once per tick; snap = apply instantly (first tick).
+    void updateGlobalTargets (bool snap) noexcept;
 
     juce::AudioProcessorValueTreeState apvts_;
     std::atomic<float>* monitorParam_ = nullptr;
@@ -87,6 +93,14 @@ private:
     // Set in prepareToPlay: the first control tick applies every value instantly (first-block
     // rule F4) instead of ramping from defaults.
     bool snapOnNextTick_ = true;
+
+    juce::AudioParameterBool* bypassParameter_ = nullptr;
+    sdeq::ControlSmoother outputGainSmoother_;  // linear gain, stepped per sample
+    double bypassMix_ = 0.0;                    // 0 = wet, 1 = dry (exact copy)
+    double bypassTarget_ = 0.0;
+    double bypassRamp_ = 1.0;                   // per-sample change, 10 ms end to end
+    // Untouched copy of the dry input for one chunk (chunks never exceed kControlInterval).
+    std::array<std::array<float, kControlInterval>, sdeq::dsp::DynamicEqEngine::kMaxChannels> dry_ {};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SidechainEQAudioProcessor)
 };

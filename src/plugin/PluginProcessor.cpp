@@ -1,6 +1,7 @@
 #include "plugin/PluginProcessor.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 
 #include "plugin/LayoutRules.h"
@@ -41,6 +42,8 @@ SidechainEQAudioProcessor::SidechainEQAudioProcessor()
     monitorParam_ = raw (ids::toJuceString (ids::kMonitor));
     outputGainParam_ = raw (ids::toJuceString (ids::kOutputGain));
     bypassParam_ = raw (ids::toJuceString (ids::kBypass));
+    bypassParameter_ = dynamic_cast<juce::AudioParameterBool*> (apvts_.getParameter (ids::toJuceString (ids::kBypass)));
+    jassert (bypassParameter_ != nullptr);
 
     for (int band = 0; band < ids::kNumBands; ++band)
     {
@@ -84,7 +87,29 @@ void SidechainEQAudioProcessor::prepareToPlay (double sampleRate, int samplesPer
         b.ratio.prepare (sampleRate, kControlInterval, 0.020, sdeq::ControlSmoother::Mode::Linear);
         b.maxCut.prepare (sampleRate, kControlInterval, 0.020, sdeq::ControlSmoother::Mode::Linear);
     }
+    outputGainSmoother_.prepare (sampleRate, 1, 0.020, sdeq::ControlSmoother::Mode::Linear);
+    bypassRamp_ = 1.0 / (0.010 * sampleRate);
     snapOnNextTick_ = true;
+}
+
+void SidechainEQAudioProcessor::reset()
+{
+    engine_.reset();
+}
+
+void SidechainEQAudioProcessor::updateGlobalTargets (bool snap) noexcept
+{
+    const double gain = std::pow (10.0, static_cast<double> (outputGainParam_->load (std::memory_order_relaxed)) / 20.0);
+    bypassTarget_ = bypassParam_->load (std::memory_order_relaxed) >= 0.5f ? 1.0 : 0.0;
+    if (snap)
+    {
+        outputGainSmoother_.reset (gain);
+        bypassMix_ = bypassTarget_;
+    }
+    else
+    {
+        outputGainSmoother_.setTarget (gain);
+    }
 }
 
 bool SidechainEQAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -178,6 +203,7 @@ void SidechainEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
         if (tickPhase_ == 0)
         {
             updateBandTargets (snapOnNextTick_);
+            updateGlobalTargets (snapOnNextTick_);
             snapOnNextTick_ = false;
         }
         tickPhase_ = (tickPhase_ + len) % kControlInterval;
@@ -187,9 +213,36 @@ void SidechainEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
         for (int c = 0; c < numKey; ++c)
             keyPtrs[static_cast<std::size_t> (c)] = keyBase[c] + done;
 
+        for (int c = 0; c < numMain; ++c)
+            std::copy (mainPtrs[static_cast<std::size_t> (c)], mainPtrs[static_cast<std::size_t> (c)] + len,
+                       dry_[static_cast<std::size_t> (c)].begin());
+
         const float* const* key = numKey > 0 ? keyPtrs.data() : nullptr;
         engine_.process (mainPtrs.data(), numMain, key, numKey, len);
         sdeq::applyMonitor (monitorMode, mainPtrs.data(), numMain, key, numKey, len);
+
+        // Output gain (per sample) then the bypass crossfade against the untouched dry input.
+        for (int i = 0; i < len; ++i)
+        {
+            const double gain = outputGainSmoother_.step();
+            if (bypassMix_ < bypassTarget_)
+                bypassMix_ = std::min (bypassTarget_, bypassMix_ + bypassRamp_);
+            else if (bypassMix_ > bypassTarget_)
+                bypassMix_ = std::max (bypassTarget_, bypassMix_ - bypassRamp_);
+
+            for (int c = 0; c < numMain; ++c)
+            {
+                float& s = mainPtrs[static_cast<std::size_t> (c)][i];
+                const float dry = dry_[static_cast<std::size_t> (c)][static_cast<std::size_t> (i)];
+                if (bypassMix_ >= 1.0)
+                    s = dry;  // exact copy, so a non-finite wet value cannot leak through 0 * x
+                else if (bypassMix_ <= 0.0)
+                    s = static_cast<float> (static_cast<double> (s) * gain);
+                else
+                    s = static_cast<float> (static_cast<double> (s) * gain * (1.0 - bypassMix_)
+                                            + static_cast<double> (dry) * bypassMix_);
+            }
+        }
 
         done += len;
     }
