@@ -23,9 +23,11 @@ catch_discover_tests(sdeq_tests DISCOVERY_MODE PRE_TEST)
 # Builds the plugin's own sources directly (test-linkage option B). Linking the SidechainEQ
 # shared-code target instead (option A) does not work: JUCE links its modules PRIVATE to that
 # target, so a consumer gets no JUCE include paths.
-add_executable(sdeq_plugin_tests ${SDEQ_PLUGIN_SOURCES} plugin_tracer_test.cpp plugin_host_props_test.cpp)
+add_executable(sdeq_plugin_tests ${SDEQ_PLUGIN_SOURCES} plugin_tracer_test.cpp plugin_host_props_test.cpp
+               plugin_params_golden_test.cpp)
 target_include_directories(sdeq_plugin_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_compile_definitions(sdeq_plugin_tests PRIVATE
+    SDEQ_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden"
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     JUCE_STANDALONE_APPLICATION=0
