@@ -4,7 +4,6 @@ namespace sdeq::dsp {
 
 void DynamicEqEngine::prepare (double sampleRate) noexcept
 {
-    sampleRate_ = sampleRate;
     for (Band& b : bands_)
         b.prepare (sampleRate);
 }

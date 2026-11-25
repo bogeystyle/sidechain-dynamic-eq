@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 
 #include "dsp/Band.h"
 
@@ -30,9 +31,15 @@ public:
     void setDetectorTuning (const DetectorTuning& tuning) noexcept;
     void reset() noexcept;
 
-    // In place on main (up to 2 channels). key may be null / empty (see NoKeyPolicy).
-    // grTrace, when non-null, receives the reduction of each band per sample (0 when disabled).
-    // Invalid calls (null main, numSamples <= 0, numMain <= 0, null main channel) do nothing.
+    // In place on main. Contract:
+    // 1. A band index is clamped to [0, kNumBands-1] by bandParams and band, and ignored when
+    //    out of range by setBandParams.
+    // 2. grTrace is null, or an array of kNumBands pointers; each is null or valid for
+    //    numSamples floats. It receives the reduction of each band per sample (0 when disabled).
+    // 3. key may be null. A null pointer among the first numKey key channels makes the whole
+    //    key absent, and then the NoKeyPolicy applies.
+    // 4. numMain and numKey are clamped to kMaxChannels.
+    // 5. Null main, numMain <= 0, numSamples <= 0 or a null main channel does nothing.
     void process (float* const* main, int numMain, const float* const* key, int numKey,
                   int numSamples, float* const* grTrace = nullptr) noexcept;
 
@@ -44,7 +51,6 @@ private:
 
     std::array<Band, kNumBands> bands_;
     NoKeyPolicy policy_ { NoKeyPolicy::UseInternal };
-    double sampleRate_ { 48000.0 };
 };
 
 } // namespace sdeq::dsp
