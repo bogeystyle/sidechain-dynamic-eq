@@ -121,6 +121,10 @@ TEST_CASE ("plugin_nokey: bus disabled, an External band equals the same band on
 
 TEST_CASE ("plugin_nokey: an Internal band ignores an enabled key bus")
 {
-    Planar other = makeLoud (2, 700.0, 0.5f);
-    REQUIRE (identical (runProc (true, other, false, 9.0f), runProc (false, Planar {}, false, 9.0f)));
+    // Quiet key: a band that listened to it would not cut. (A loud key could saturate the band at
+    // max cut exactly like the main signal does, and hide the difference.)
+    const Planar quiet = makeLoud (2, 100.0, 0.001f);
+    const Planar without = runProc (false, Planar {}, false, 9.0f);
+    REQUIRE (identical (runProc (true, quiet, false, 9.0f), without));
+    REQUIRE_FALSE (identical (without, runProc (false, Planar {}, false, 0.0f)));
 }

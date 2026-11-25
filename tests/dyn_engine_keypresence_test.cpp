@@ -77,6 +77,10 @@ Chans runFlips (int blockSize, NoKeyPolicy policy, const Chans& key, bool flips)
     return out;
 }
 
+// Well below the -35 dB threshold, so a flip takes the band from 0 dB to max cut and back. (At 0.1
+// the key alone already reaches max cut and a flip changes nothing.)
+constexpr double kQuietKey = 0.003;
+
 float maxStep (const std::vector<float>& x, int from, int to)
 {
     float m = 0.0f;
@@ -85,11 +89,11 @@ float maxStep (const std::vector<float>& x, int from, int to)
     return m;
 }
 
-// Key of 0.1 for [0, flip1), 0.5 for [flip1, flip2), 0.1 after: what the band hears when the
+// Key of kQuietKey for [0, flip1), 0.5 for [flip1, flip2), kQuietKey after: what the band hears when the
 // key flips to the main (0.5) and back.
 Chans steppedKey()
 {
-    Chans k = cosTone (kTotal, 0.1);
+    Chans k = cosTone (kTotal, kQuietKey);
     for (auto& ch : k)
         for (int i = kFlip1; i < kFlip2; ++i)
             ch[static_cast<std::size_t> (i)] = static_cast<float> (0.5 * std::cos (2.0 * kPi * 3000.0 * i / kFs));
@@ -98,7 +102,7 @@ Chans steppedKey()
 
 void requireFiniteAndBlockInvariant (NoKeyPolicy policy)
 {
-    const Chans key = cosTone (kTotal, 0.1);
+    const Chans key = cosTone (kTotal, kQuietKey);
     const Chans ref = runFlips (480, policy, key, true);
     for (const auto& ch : ref)
         for (const float v : ch)
@@ -125,8 +129,10 @@ TEST_CASE ("dyn_engine_keypresence: NoReduction flips are finite and identical f
 
 TEST_CASE ("dyn_engine_keypresence: a presence flip is no worse than a key level step (D4)")
 {
-    const Chans flip = runFlips (480, NoKeyPolicy::UseInternal, cosTone (kTotal, 0.1), true);
+    const Chans flip = runFlips (480, NoKeyPolicy::UseInternal, cosTone (kTotal, kQuietKey), true);
     const Chans cont = runFlips (480, NoKeyPolicy::UseInternal, steppedKey(), false);
+    // The flips must really change the cut, or the bound below proves nothing.
+    REQUIRE (maxStep (flip[0], kFlip1 - 480, kFlip1) > 2.0f * maxStep (flip[0], kFlip2 - 480, kFlip2));
     const float tone = maxStep (cosTone (kTotal, 0.5)[0], 0, kTotal);
     for (const int at : { kFlip1, kFlip2 })
     {
@@ -136,4 +142,27 @@ TEST_CASE ("dyn_engine_keypresence: a presence flip is no worse than a key level
                      bound, maxStep (cont[0], at, at + 480), tone);
         REQUIRE (flipStep <= bound);
     }
+}
+
+TEST_CASE ("dyn_engine_keypresence: an Internal band ignores a present key")
+{
+    // Quiet key: a band that listened to it would not cut at all.
+    const Chans key = cosTone (kTotal, kQuietKey);
+    const auto run = [&key] (bool present)
+    {
+        DynamicEqEngine e;
+        e.prepare (kFs);
+        auto p = band3();
+        p.externalKey = false;
+        e.setBandParams (3, p);
+        Chans out = cosTone (kTotal, 0.5);
+        std::array<float*, 2> m { out[0].data(), out[1].data() };
+        std::array<const float*, 2> k { key[0].data(), key[1].data() };
+        e.process (m.data(), 2, present ? k.data() : nullptr, present ? 2 : 0, kTotal);
+        return out;
+    };
+    const Chans with = run (true), without = run (false);
+    for (std::size_t c = 0; c < 2; ++c)
+        REQUIRE (std::memcmp (with[c].data(), without[c].data(), with[c].size() * sizeof (float)) == 0);
+    REQUIRE (maxStep (without[0], kTotal - 480, kTotal) < 0.5f * maxStep (cosTone (kTotal, 0.5)[0], 0, kTotal));
 }
