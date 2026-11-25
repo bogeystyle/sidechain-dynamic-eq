@@ -145,7 +145,7 @@ Plans:
   4. Saving and reopening the Logic project restores every setting. A golden test fails if any parameter ID ever changes.
   5. What Logic sends when no sidechain source is selected is recorded, and the fallback behavior is decided and tested.
 
-**Plans**: 4/7 plans executed
+**Plans**: 5/7 plans executed
 
 Plans:
 **Wave 1**
@@ -161,7 +161,7 @@ Plans:
 - [x] 04-04-PLAN.md — Control-rate smoothing, bypass crossfade + output gain, no-alloc proof (CTRL-03/04)
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 04-05-PLAN.md — Band enable fade + first-block rule F4, IN-03 key-presence, layout matrix + no-key fallback (DYN-05, QUAL-02)
+- [x] 04-05-PLAN.md — Band enable fade + first-block rule F4, IN-03 key-presence, layout matrix + no-key fallback (DYN-05, QUAL-02)
 
 **Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 04-06-PLAN.md — Key probe diagnostics, Logic protocol and decisions docs
@@ -248,7 +248,7 @@ Also build the lock-free audio-to-UI transport (sample FIFOs plus gain-reduction
 | 1. Toolchain & Logic Spike | 3/3 | Complete    | 2026-11-19 |
 | 2. Filter Core | 4/4 | Complete    | 2026-11-23 |
 | 3. Dynamics Engine | 5/5 | Complete    | 2026-11-24 |
-| 4. Plugin Integration & First Logic Test | 4/7 | In Progress | - |
+| 4. Plugin Integration & First Logic Test | 5/7 | In Progress | - |
 | 5. Monitoring & Audio-to-UI Bus | 0/TBD | Not started | - |
 | 6. Custom UI — Curve & Meters | 0/TBD | Not started | - |
 | 7. Spectrum Analyzer | 0/TBD | Not started | - |
