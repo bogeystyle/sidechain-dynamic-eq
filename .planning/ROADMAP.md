@@ -145,11 +145,11 @@ Plans:
   4. Saving and reopening the Logic project restores every setting. A golden test fails if any parameter ID ever changes.
   5. What Logic sends when no sidechain source is selected is recorded, and the fallback behavior is decided and tested.
 
-**Plans**: 7 plans
+**Plans**: 1/7 plans executed
 
 Plans:
 **Wave 1**
-- [ ] 04-01-PLAN.md — Tracer: 55-param layout drives the engine in processBlock; sdeq_plugin_tests + makeOracleEngine helper; IN-02 link; auval
+- [x] 04-01-PLAN.md — Tracer: 55-param layout drives the engine in processBlock; sdeq_plugin_tests + makeOracleEngine helper; IN-02 link; auval
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 04-02-PLAN.md — ParamMap unit tests, IN-01/IN-04 engine tidy, HOST-07 latency/tail + all-bands-off transparency
@@ -248,7 +248,7 @@ Also build the lock-free audio-to-UI transport (sample FIFOs plus gain-reduction
 | 1. Toolchain & Logic Spike | 3/3 | Complete    | 2026-11-19 |
 | 2. Filter Core | 4/4 | Complete    | 2026-11-23 |
 | 3. Dynamics Engine | 5/5 | Complete    | 2026-11-24 |
-| 4. Plugin Integration & First Logic Test | 0/TBD | Not started | - |
+| 4. Plugin Integration & First Logic Test | 1/7 | In Progress | - |
 | 5. Monitoring & Audio-to-UI Bus | 0/TBD | Not started | - |
 | 6. Custom UI — Curve & Meters | 0/TBD | Not started | - |
 | 7. Spectrum Analyzer | 0/TBD | Not started | - |
