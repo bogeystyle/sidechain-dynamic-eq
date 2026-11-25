@@ -241,3 +241,18 @@ TEST_CASE ("plugin_state: version 0, missing and 99 load known params")
         expectSame (saved, snapshot (p));
     }
 }
+
+#include "plugin/PluginState.h"
+
+TEST_CASE ("plugin_state: fingerprint is equal before save and after restore")
+{
+    PluginFixture fx;
+    SidechainEQAudioProcessor p;
+    setAll (p, 0);
+    const auto fpBefore = sdeq::state::stateFingerprint (p.getAPVTS());
+    const auto blob = save (p);
+    setAll (p, 2);
+    CHECK (sdeq::state::stateFingerprint (p.getAPVTS()) != fpBefore);
+    load (p, blob);
+    CHECK (sdeq::state::stateFingerprint (p.getAPVTS()) == fpBefore);
+}

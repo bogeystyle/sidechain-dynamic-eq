@@ -7,6 +7,7 @@
 #include "plugin/MonitorMix.h"
 #include "plugin/ParamMap.h"
 #include "plugin/ParameterLayout.h"
+#include "plugin/PluginState.h"
 
 #include <os/log.h>
 
@@ -158,6 +159,21 @@ void SidechainEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
 
         done += len;
     }
+}
+
+// Message thread only (hosts call these there); logging here is safe, unlike in processBlock.
+void SidechainEQAudioProcessor::getStateInformation (juce::MemoryBlock& dest)
+{
+    sdeq::state::writeState (apvts_, dest);
+    os_log (OS_LOG_DEFAULT, "SDEQ state-save fp=%08x n=%d",
+            static_cast<unsigned> (sdeq::state::stateFingerprint (apvts_)), getParameters().size());
+}
+
+void SidechainEQAudioProcessor::setStateInformation (const void* data, int size)
+{
+    const bool ok = sdeq::state::readState (apvts_, data, size);
+    os_log (OS_LOG_DEFAULT, "SDEQ state-load fp=%08x n=%d ok=%d",
+            static_cast<unsigned> (sdeq::state::stateFingerprint (apvts_)), getParameters().size(), ok ? 1 : 0);
 }
 
 juce::AudioProcessorEditor* SidechainEQAudioProcessor::createEditor()
