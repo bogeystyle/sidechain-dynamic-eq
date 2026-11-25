@@ -4,15 +4,15 @@ current_phase: 04
 current_phase_name: Plugin Integration & First Logic Test
 status: executing
 stopped_at: Phase 3 complete, ready to plan Phase 4
-last_updated: "2026-11-25T13:25:44.555Z"
+last_updated: "2026-11-25T14:03:35.391Z"
 last_activity: 2026-11-25
 last_activity_desc: Phase 04 execution started
-state_head: 5a47b3faa99139eace5d17159d2ba74c989017dd
+state_head: 784dbe1f57814f84522c6f6a6c5edb470c7da57f
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 19
-  completed_plans: 12
+  completed_plans: 15
   percent: 38
 ---
 
@@ -67,6 +67,7 @@ Recent decisions affecting current work:
 - [Phase 3]: D-20 max cut clamps before smoothing (≤ ~0.12 dB under-reach); D-21 asymmetric attack/release timing is ≤0.24% rate-dependent; both are consequences of the detector's designed ripple
 - [Phase 3]: Linking sdeq_dsp into the plugin target (IN-02) moves to Phase 4 plan 1; Phase 3 review info items IN-01..IN-04 are deferred to Phase 4 (03-REVIEW-DISPOSITION.md)
 - [Phase 3]: From Phase 3 on, each phase is a draft PR on GitHub (PR #1 = Phase 3); merging needs Charlie's OK
+- [Phase 4]: Charlie froze the 55-parameter table (tests/golden/params.golden) after an exact-tenth dB snap fix; choice lists are final; execution stays under 1M tokens (04-06 and 04-07 run inline)
 
 ### Pending Todos
 

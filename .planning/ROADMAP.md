@@ -145,7 +145,7 @@ Plans:
   4. Saving and reopening the Logic project restores every setting. A golden test fails if any parameter ID ever changes.
   5. What Logic sends when no sidechain source is selected is recorded, and the fallback behavior is decided and tested.
 
-**Plans**: 2/7 plans executed
+**Plans**: 3/7 plans executed
 
 Plans:
 **Wave 1**
@@ -155,7 +155,7 @@ Plans:
 - [x] 04-02-PLAN.md — ParamMap unit tests, IN-01/IN-04 engine tidy, HOST-07 latency/tail + all-bands-off transparency
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 04-03-PLAN.md — Charlie's freeze decision, golden param file (CTRL-01), state save/restore (CTRL-02)
+- [x] 04-03-PLAN.md — Charlie's freeze decision, golden param file (CTRL-01), state save/restore (CTRL-02)
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 04-04-PLAN.md — Control-rate smoothing, bypass crossfade + output gain, no-alloc proof (CTRL-03/04)
@@ -248,7 +248,7 @@ Also build the lock-free audio-to-UI transport (sample FIFOs plus gain-reduction
 | 1. Toolchain & Logic Spike | 3/3 | Complete    | 2026-11-19 |
 | 2. Filter Core | 4/4 | Complete    | 2026-11-23 |
 | 3. Dynamics Engine | 5/5 | Complete    | 2026-11-24 |
-| 4. Plugin Integration & First Logic Test | 2/7 | In Progress | - |
+| 4. Plugin Integration & First Logic Test | 3/7 | In Progress | - |
 | 5. Monitoring & Audio-to-UI Bus | 0/TBD | Not started | - |
 | 6. Custom UI — Curve & Meters | 0/TBD | Not started | - |
 | 7. Spectrum Analyzer | 0/TBD | Not started | - |
