@@ -74,6 +74,17 @@ void SidechainEQAudioProcessor::prepareToPlay (double sampleRate, int samplesPer
     // Side Chain = None gives). Not a user parameter in v1.
     engine_.setNoKeyPolicy (sdeq::dsp::NoKeyPolicy::UseInternal);
     tickPhase_ = 0;
+
+    for (auto& b : bandSmoothers_)
+    {
+        b.freq.prepare (sampleRate, kControlInterval, 0.020, sdeq::ControlSmoother::Mode::Log);
+        b.q.prepare (sampleRate, kControlInterval, 0.020, sdeq::ControlSmoother::Mode::Log);
+        b.gain.prepare (sampleRate, kControlInterval, 0.020, sdeq::ControlSmoother::Mode::Linear);
+        b.thresh.prepare (sampleRate, kControlInterval, 0.020, sdeq::ControlSmoother::Mode::Linear);
+        b.ratio.prepare (sampleRate, kControlInterval, 0.020, sdeq::ControlSmoother::Mode::Linear);
+        b.maxCut.prepare (sampleRate, kControlInterval, 0.020, sdeq::ControlSmoother::Mode::Linear);
+    }
+    snapOnNextTick_ = true;
 }
 
 bool SidechainEQAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -83,7 +94,7 @@ bool SidechainEQAudioProcessor::isBusesLayoutSupported (const BusesLayout& layou
                                     layouts.getMainOutputChannelSet().size(), sc);
 }
 
-void SidechainEQAudioProcessor::updateBandTargets() noexcept
+void SidechainEQAudioProcessor::updateBandTargets (bool snap) noexcept
 {
     for (int band = 0; band < sdeq::params::kNumBands; ++band)
     {
@@ -104,9 +115,29 @@ void SidechainEQAudioProcessor::updateBandTargets() noexcept
         v.detFollow = a.detFollow->load (std::memory_order_relaxed);
         v.detFreqHz = a.detFreq->load (std::memory_order_relaxed);
 
-        // Smoothing arrives in plan 04; until then the target is applied directly. An unchanged
-        // value makes Band::setParams a no-op, so calling this every tick is cheap.
-        engine_.setBandParams (band, sdeq::toBandParams (v));
+        auto& sm = bandSmoothers_[static_cast<std::size_t> (band)];
+        auto p = sdeq::toBandParams (v);
+
+        const auto advance = [snap] (sdeq::ControlSmoother& smoother, double target)
+        {
+            if (snap)
+                smoother.reset (target);
+            else
+            {
+                smoother.setTarget (target);
+                smoother.step();
+            }
+            return smoother.value();
+        };
+        p.freqHz = advance (sm.freq, p.freqHz);
+        p.q = advance (sm.q, p.q);
+        p.gainDb = advance (sm.gain, p.gainDb);
+        p.thresholdDb = advance (sm.thresh, p.thresholdDb);
+        p.ratio = advance (sm.ratio, p.ratio);
+        p.maxCutDb = advance (sm.maxCut, p.maxCutDb);
+
+        // An unchanged value makes Band::setParams a no-op, so calling this every tick is cheap.
+        engine_.setBandParams (band, p);
     }
 }
 
@@ -145,7 +176,10 @@ void SidechainEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
         const int len = std::min (numSamples - done, kControlInterval - tickPhase_);
 
         if (tickPhase_ == 0)
-            updateBandTargets();
+        {
+            updateBandTargets (snapOnNextTick_);
+            snapOnNextTick_ = false;
+        }
         tickPhase_ = (tickPhase_ + len) % kControlInterval;
 
         for (int c = 0; c < numMain; ++c)

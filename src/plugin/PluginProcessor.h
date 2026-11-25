@@ -7,6 +7,7 @@
 
 #include "dsp/DynamicEqEngine.h"
 #include "plugin/ParameterLayout.h"
+#include "plugin/Smoothing.h"
 
 class SidechainEQAudioProcessor : public juce::AudioProcessor
 {
@@ -63,8 +64,16 @@ private:
         std::atomic<float>* detFreq = nullptr;
     };
 
-    // Reads every band's atomics and hands the engine its new targets (audio thread, once per tick).
-    void updateBandTargets() noexcept;
+    // The six smoothed fields of one band (freq and Q in the log domain). Attack, release, type,
+    // key, detector-follow and on/off are applied at the tick without smoothing.
+    struct BandSmoothers
+    {
+        sdeq::ControlSmoother freq, q, gain, thresh, ratio, maxCut;
+    };
+
+    // Reads every band's atomics, smooths them and hands the engine its new targets (audio thread,
+    // once per tick). snap = jump the smoothers to their targets (first tick after prepareToPlay).
+    void updateBandTargets (bool snap) noexcept;
 
     juce::AudioProcessorValueTreeState apvts_;
     std::atomic<float>* monitorParam_ = nullptr;
@@ -74,6 +83,10 @@ private:
 
     sdeq::dsp::DynamicEqEngine engine_;
     int tickPhase_ = 0;  // samples since prepareToPlay, modulo kControlInterval
+    std::array<BandSmoothers, sdeq::params::kNumBands> bandSmoothers_ {};
+    // Set in prepareToPlay: the first control tick applies every value instantly (first-block
+    // rule F4) instead of ramping from defaults.
+    bool snapOnNextTick_ = true;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SidechainEQAudioProcessor)
 };
