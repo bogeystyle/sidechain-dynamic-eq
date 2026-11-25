@@ -11,7 +11,7 @@ add_executable(sdeq_tests smoke_test.cpp layout_rules_test.cpp monitor_mix_test.
                dyn_band_test.cpp dyn_gain_computer_test.cpp dyn_ballistics_test.cpp
                dyn_detector_test.cpp dyn_band_dynamics_test.cpp dyn_engine_test.cpp
                dyn_engine_invariance_test.cpp dyn_engine_robust_test.cpp
-               param_map_test.cpp)
+               param_map_test.cpp smoothing_test.cpp)
 target_include_directories(sdeq_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(sdeq_tests PRIVATE sdeq_dsp Catch2::Catch2WithMain)
 
@@ -24,21 +24,28 @@ catch_discover_tests(sdeq_tests DISCOVERY_MODE PRE_TEST)
 # shared-code target instead (option A) does not work: JUCE links its modules PRIVATE to that
 # target, so a consumer gets no JUCE include paths.
 add_executable(sdeq_plugin_tests ${SDEQ_PLUGIN_SOURCES} plugin_tracer_test.cpp plugin_host_props_test.cpp
-               plugin_params_golden_test.cpp plugin_state_test.cpp)
-target_include_directories(sdeq_plugin_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
-target_compile_definitions(sdeq_plugin_tests PRIVATE
-    SDEQ_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden"
-    JUCE_WEB_BROWSER=0
-    JUCE_USE_CURL=0
-    JUCE_STANDALONE_APPLICATION=0
-    "JucePlugin_Name=\"Sidechain Dynamic EQ\""
-    "JucePlugin_VersionString=\"${PROJECT_VERSION}\""
-    SDEQ_SIDECHAIN_DEFAULT_ON=$<BOOL:${SDEQ_SIDECHAIN_DEFAULT_ON}>)
-target_link_libraries(sdeq_plugin_tests PRIVATE
-    juce::juce_audio_utils
-    juce::juce_recommended_config_flags
-    sdeq_dsp
-    Catch2::Catch2WithMain)
+               plugin_params_golden_test.cpp plugin_state_test.cpp
+               plugin_smoothing_test.cpp)
+# The allocation-counting executable replaces global operator new, so it is separate and shares
+# only the plugin sources (same linkage option B).
+#RT_ADD
+
+foreach(plugin_test_target sdeq_plugin_tests)#RT_FE
+    target_include_directories(${plugin_test_target} PRIVATE ${PROJECT_SOURCE_DIR}/src)
+    target_compile_definitions(${plugin_test_target} PRIVATE
+        SDEQ_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden"
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0
+        JUCE_STANDALONE_APPLICATION=0
+        "JucePlugin_Name=\"Sidechain Dynamic EQ\""
+        "JucePlugin_VersionString=\"${PROJECT_VERSION}\""
+        SDEQ_SIDECHAIN_DEFAULT_ON=$<BOOL:${SDEQ_SIDECHAIN_DEFAULT_ON}>)
+    target_link_libraries(${plugin_test_target} PRIVATE
+        juce::juce_audio_utils
+        juce::juce_recommended_config_flags
+        sdeq_dsp
+        Catch2::Catch2WithMain)
+endforeach()
 catch_discover_tests(sdeq_plugin_tests DISCOVERY_MODE PRE_TEST)
 
 # Shell test for the version bump script (runs on temp fixtures, not VERSION).
