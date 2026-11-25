@@ -18,5 +18,12 @@ target_link_libraries(sdeq_tests PRIVATE sdeq_dsp Catch2::Catch2WithMain)
 # works for unsigned binaries on Apple Silicon.
 catch_discover_tests(sdeq_tests DISCOVERY_MODE PRE_TEST)
 
+# Processor tests: JUCE-facing, so a separate executable (sdeq_tests stays framework-free).
+# Option A: link the SidechainEQ shared-code target, which carries the JucePlugin_* definitions.
+add_executable(sdeq_plugin_tests plugin_tracer_test.cpp)
+target_include_directories(sdeq_plugin_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(sdeq_plugin_tests PRIVATE SidechainEQ sdeq_dsp Catch2::Catch2WithMain)
+catch_discover_tests(sdeq_plugin_tests DISCOVERY_MODE PRE_TEST)
+
 # Shell test for the version bump script (runs on temp fixtures, not VERSION).
 add_test(NAME bump_version COMMAND bash "${PROJECT_SOURCE_DIR}/tests/scripts/bump_version_test.sh")
