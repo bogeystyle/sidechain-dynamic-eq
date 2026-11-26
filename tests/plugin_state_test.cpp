@@ -3,6 +3,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <clocale>
 #include <cmath>
 #include <memory>
 #include <random>
@@ -255,4 +256,28 @@ TEST_CASE ("plugin_state: fingerprint is equal before save and after restore")
     CHECK (sdeq::state::stateFingerprint (p.getAPVTS()) != fpBefore);
     load (p, blob);
     CHECK (sdeq::state::stateFingerprint (p.getAPVTS()) == fpBefore);
+}
+
+TEST_CASE ("plugin_state: round trip is locale independent (WR-01)")
+{
+    const std::string prev = std::setlocale (LC_NUMERIC, nullptr) != nullptr ? std::setlocale (LC_NUMERIC, nullptr) : "C";
+    if (std::setlocale (LC_NUMERIC, "de_DE.UTF-8") == nullptr)
+    {
+        std::setlocale (LC_NUMERIC, prev.c_str());
+        SKIP ("de_DE.UTF-8 locale not installed");
+    }
+
+    {
+        PluginFixture fx;
+        SidechainEQAudioProcessor p;
+        setParam (p, "b1_freq", 1234.5f);
+        const auto before = snapshot (p);
+        const auto blob = save (p);
+        setAll (p, 2);
+        load (p, blob);
+        const auto after = snapshot (p);
+        std::setlocale (LC_NUMERIC, prev.c_str());
+        expectSame (before, after);
+    }
+    std::setlocale (LC_NUMERIC, prev.c_str());
 }
