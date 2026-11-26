@@ -1,6 +1,7 @@
 #pragma once
 
 #include <atomic>
+#include <memory>
 #include <cstdint>
 #include <string>
 
@@ -93,13 +94,13 @@ std::string formatProbe (const KeyProbe::Snapshot& snapshot);
 class KeyProbeLogger : private juce::Timer
 {
 public:
-    explicit KeyProbeLogger (const KeyProbe& probe);
+    explicit KeyProbeLogger (std::shared_ptr<const KeyProbe> probe);
     ~KeyProbeLogger() override;
 
 private:
     void timerCallback() override;
 
-    const KeyProbe& probe_;
+    std::shared_ptr<const KeyProbe> probe_;
     KeyProbe::Snapshot last_;
     int ticksSinceLog_ { 0 };
 };

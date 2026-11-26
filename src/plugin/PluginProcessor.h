@@ -19,7 +19,7 @@ public:
     static constexpr int kControlInterval = 16;
 
     SidechainEQAudioProcessor();
-    ~SidechainEQAudioProcessor() override = default;
+    ~SidechainEQAudioProcessor() override;
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override {}
@@ -53,7 +53,8 @@ public:
     // Starts logging what the host routes into the sidechain (message thread). Only the plugin
     // entry point calls it, so offline tests run without a logger.
     void startDiagnostics();
-    const sdeq::KeyProbe& keyProbe() const noexcept { return keyProbe_; }
+    const sdeq::KeyProbe& keyProbe() const noexcept { return *keyProbe_; }
+    std::shared_ptr<const sdeq::KeyProbe> keyProbeHandle() const noexcept { return keyProbe_; }
 
 private:
     // The 13 raw parameter values of one band, cached in the constructor. The audio thread
@@ -109,8 +110,8 @@ private:
     // Untouched copy of the dry input for one chunk (chunks never exceed kControlInterval).
     std::array<std::array<float, kControlInterval>, sdeq::dsp::DynamicEqEngine::kMaxChannels> dry_ {};
 
-    sdeq::KeyProbe keyProbe_;
-    std::unique_ptr<sdeq::KeyProbeLogger> probeLogger_;  // refers to keyProbe_, so declared after it
+    std::shared_ptr<sdeq::KeyProbe> keyProbe_ { std::make_shared<sdeq::KeyProbe>() };  // allocated at construction, never on the audio thread
+    std::unique_ptr<sdeq::KeyProbeLogger> probeLogger_;  // shares keyProbe_; may outlive the processor (see destructor)
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SidechainEQAudioProcessor)
 };

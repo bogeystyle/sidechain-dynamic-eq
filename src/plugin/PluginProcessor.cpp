@@ -193,7 +193,7 @@ void SidechainEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
     const float* const* keyBase = sidechain.getArrayOfReadPointers();
 
     // Before anything overwrites main.
-    keyProbe_.publish (sdeq::classifyKey (numKey > 0 ? keyBase : nullptr, numKey, mainBase, numMain, numSamples),
+    keyProbe_->publish (sdeq::classifyKey (numKey > 0 ? keyBase : nullptr, numKey, mainBase, numMain, numSamples),
                        scBus != nullptr && scBus->isEnabled(), numKey, numMain,
                        bypassParam_->load (std::memory_order_relaxed) >= 0.5f);
 
@@ -278,6 +278,17 @@ void SidechainEQAudioProcessor::setStateInformation (const void* data, int size)
 juce::AudioProcessorEditor* SidechainEQAudioProcessor::createEditor()
 {
     return new juce::GenericAudioProcessorEditor (*this);
+}
+
+SidechainEQAudioProcessor::~SidechainEQAudioProcessor()
+{
+    // The logger is a message-thread Timer. If the host destroys us elsewhere, hand it to the
+    // message thread so its timerCallback cannot race its own destruction.
+    if (probeLogger_ != nullptr && ! juce::MessageManager::existsAndIsCurrentThread())
+    {
+        std::shared_ptr<sdeq::KeyProbeLogger> shared (std::move (probeLogger_));
+        juce::MessageManager::callAsync ([l = std::move (shared)] {});
+    }
 }
 
 void SidechainEQAudioProcessor::startDiagnostics()

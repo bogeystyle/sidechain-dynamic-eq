@@ -28,7 +28,7 @@ std::string formatProbe (const KeyProbe::Snapshot& s)
            + " blocks=" + std::to_string (s.blocks) + " bypassedBlocks=" + std::to_string (s.bypassedBlocks);
 }
 
-KeyProbeLogger::KeyProbeLogger (const KeyProbe& probe) : probe_ (probe)
+KeyProbeLogger::KeyProbeLogger (std::shared_ptr<const KeyProbe> probe) : probe_ (std::move (probe))
 {
     startTimerHz (kPollHz);
 }
@@ -40,7 +40,7 @@ KeyProbeLogger::~KeyProbeLogger()
 
 void KeyProbeLogger::timerCallback()
 {
-    const auto now = probe_.snapshot();
+    const auto now = probe_->snapshot();
     ++ticksSinceLog_;
     if (now.blocks == last_.blocks)
         return;  // not playing
