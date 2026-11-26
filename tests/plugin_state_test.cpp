@@ -281,3 +281,28 @@ TEST_CASE ("plugin_state: round trip is locale independent (WR-01)")
     }
     std::setlocale (LC_NUMERIC, prev.c_str());
 }
+
+TEST_CASE ("plugin_state: non-PARAM child with a param id does not count as present (WR-03)")
+{
+    PluginFixture fx;
+    SidechainEQAudioProcessor p;
+    setAll (p, 0);
+    auto xml = savedXml (p);
+    for (auto* c = xml->getFirstChildElement(); c != nullptr;)
+    {
+        auto* next = c->getNextElement();
+        if (c->getStringAttribute ("id") == "b1_freq")
+            xml->removeChildElement (c, true);
+        c = next;
+    }
+    auto* other = xml->createNewChildElement ("OTHER");
+    other->setAttribute ("id", "b1_freq");
+    other->setAttribute ("value", "5000");
+
+    setParam (p, "b1_freq", 777.0f);
+    load (p, toBlob (*xml));
+    CHECK (std::abs (getParam (p, "b1_freq") - defaultPlain (p, "b1_freq")) <= 1e-3f);
+    const auto state = p.getAPVTS().copyState();
+    for (int i = 0; i < state.getNumChildren(); ++i)
+        CHECK (state.getChild (i).hasType ("PARAM"));
+}
