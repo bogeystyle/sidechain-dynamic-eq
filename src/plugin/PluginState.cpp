@@ -35,7 +35,7 @@ void sanitizeAndResetAbsent (juce::ValueTree& state, juce::AudioProcessorValueTr
     for (int i = state.getNumChildren(); --i >= 0;)
     {
         const auto child = state.getChild (i);
-        if (child.hasType (kParam) && apvts.getParameter (child.getProperty (kId).toString()) == nullptr)
+        if (! child.hasType (kParam) || apvts.getParameter (child.getProperty (kId).toString()) == nullptr)
             state.removeChild (i, nullptr);
     }
 
@@ -46,9 +46,18 @@ void sanitizeAndResetAbsent (juce::ValueTree& state, juce::AudioProcessorValueTr
             continue;
 
         const auto id = r->getParameterID();
-        auto child = state.getChildWithProperty (kId, id);
+        juce::ValueTree child;
+        for (int i = 0; i < state.getNumChildren(); ++i)
+        {
+            const auto c = state.getChild (i);
+            if (c.hasType (kParam) && c.getProperty (kId).toString() == id)
+            {
+                child = c;
+                break;
+            }
+        }
         double v = 0.0;
-        if (child.isValid() && child.hasType (kParam) && parseFinite (child.getProperty (kValue).toString(), v))
+        if (child.isValid() && parseFinite (child.getProperty (kValue).toString(), v))
             continue;
 
         const auto def = static_cast<double> (r->convertFrom0to1 (r->getDefaultValue()));
