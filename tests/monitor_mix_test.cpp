@@ -3,6 +3,9 @@
 #include "plugin/MonitorMix.h"
 
 #include <array>
+#include <cmath>
+#include <cstring>
+#include <limits>
 
 using sdeq::MonitorMode;
 
@@ -141,4 +144,40 @@ TEST_CASE ("monitor mix: zero samples changes nothing")
     sdeq::applyMonitor (MonitorMode::MainPlusSidechain, main, 2, sc, 2, 0);
     CHECK (l == kL);
     CHECK (r == kR);
+}
+
+TEST_CASE ("monitor mix: non-finite key samples never reach the output (IN-01)")
+{
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    const float inf = std::numeric_limits<float>::infinity();
+    const Buf badL { nan, 5.0f, inf, -inf };
+    const Buf badR { 7.0f, nan, -inf, inf };
+
+    for (auto mode : { MonitorMode::Sidechain, MonitorMode::MainPlusSidechain })
+    {
+        for (int numMain : { 1, 2 })
+        {
+            Buf l = kL, r = kR;
+            float* main[] { l.data(), r.data() };
+            const float* sc[] { badL.data(), badR.data() };
+            sdeq::applyMonitor (mode, main, numMain, sc, 2, N);
+            for (int i = 0; i < N; ++i)
+            {
+                CHECK (std::isfinite (l[static_cast<size_t> (i)]));
+                if (numMain == 2)
+                    CHECK (std::isfinite (r[static_cast<size_t> (i)]));
+            }
+        }
+    }
+
+    // Finite samples are bit-identical to the plain copy / add.
+    Buf l = kL, r = kR;
+    float* main[] { l.data(), r.data() };
+    const float* sc[] { kScL.data(), kScR.data() };
+    sdeq::applyMonitor (MonitorMode::MainPlusSidechain, main, 2, sc, 2, N);
+    for (size_t i = 0; i < N; ++i)
+    {
+        CHECK (std::memcmp (&l[i], std::array<float, 1> { kL[i] + kScL[i] }.data(), sizeof (float)) == 0);
+        CHECK (std::memcmp (&r[i], std::array<float, 1> { kR[i] + kScR[i] }.data(), sizeof (float)) == 0);
+    }
 }
