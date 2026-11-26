@@ -67,6 +67,9 @@ SidechainEQAudioProcessor::SidechainEQAudioProcessor()
 
 void SidechainEQAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
+    if (! (sampleRate > 0.0 && std::isfinite (sampleRate)))
+        sampleRate = 48000.0;
+
     const auto* scBus = getBus (true, 1);
     const int sc = (scBus != nullptr && scBus->isEnabled()) ? scBus->getNumberOfChannels() : 0;
     os_log (OS_LOG_DEFAULT, "SDEQ sr=%.0f block=%d mainIn=%d mainOut=%d sc=%d",
