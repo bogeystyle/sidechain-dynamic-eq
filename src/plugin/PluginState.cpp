@@ -16,12 +16,14 @@ namespace {
 
 bool parseFinite (const juce::String& text, double& out)
 {
-    const std::string s = text.trim().toStdString();
-    if (s.empty())
+    const auto trimmed = text.trim();
+    if (trimmed.isEmpty())
         return false;
-    char* end = nullptr;
-    out = std::strtod (s.c_str(), &end);
-    return end != nullptr && *end == '\0' && std::isfinite (out);
+    auto ptr = trimmed.getCharPointer();
+    out = juce::CharacterFunctions::readDoubleValue (ptr);
+    if (ptr == trimmed.getCharPointer() || ! ptr.isEmpty())
+        return false;
+    return std::isfinite (out);
 }
 
 } // namespace
