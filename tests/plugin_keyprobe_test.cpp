@@ -6,8 +6,12 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <CoreFoundation/CoreFoundation.h>
+
 #include <array>
+#include <memory>
 #include <string>
+#include <thread>
 
 namespace {
 
@@ -144,4 +148,29 @@ TEST_CASE ("plugin_keyprobe: the log line format")
     REQUIRE (std::string (sdeq::toString (KeyState::Absent)) == "absent");
     REQUIRE (std::string (sdeq::toString (KeyState::Silent)) == "silent");
     REQUIRE (std::string (sdeq::toString (KeyState::IdenticalToMain)) == "identicalToMain");
+}
+
+// WR-02: a crash cannot be forced deterministically (it needs the timer to fire inside the
+// destructor), so this tests the contract that prevents it: destroying the processor off the
+// message thread keeps the probe alive for the logger until the logger is destroyed on the
+// message thread.
+TEST_CASE ("plugin_keyprobe: off-thread destruction defers the logger to the message thread (WR-02)")
+{
+    PluginFixture fx;
+    std::unique_ptr<juce::AudioProcessor> proc (createPluginFilter());
+    auto* eq = dynamic_cast<SidechainEQAudioProcessor*> (proc.get());
+    REQUIRE (eq != nullptr);
+    setLayout (*eq, juce::AudioChannelSet::stereo(), juce::AudioChannelSet::stereo());
+    prepareProcessor (*eq, 48000.0, 64);
+    (void) processInBlocks (*eq, Planar (4, std::vector<float> (64, 0.25f)), 64);
+
+    std::weak_ptr<const sdeq::KeyProbe> probe = eq->keyProbeHandle();
+    REQUIRE_FALSE (probe.expired());
+    CHECK (probe.use_count() >= 2); // processor + logger
+
+    std::thread ([p = std::move (proc)]() mutable { p.reset(); }).join();
+
+    CHECK (probe.use_count() == 1); // the logger still owns it, pending on the message thread
+    CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.5, false);
+    CHECK (probe.expired());
 }
