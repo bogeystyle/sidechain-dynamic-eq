@@ -9,6 +9,9 @@
 #include <CoreFoundation/CoreFoundation.h>
 
 #include <array>
+#include <chrono>
+#include <cstdint>
+#include <thread>
 #include <memory>
 #include <string>
 #include <thread>
@@ -144,7 +147,11 @@ TEST_CASE ("plugin_keyprobe: the log line format")
     s.state = KeyState::Distinct;
     s.blocks = 123;
     s.bypassedBlocks = 4;
-    REQUIRE (sdeq::formatProbe (s) == "SDEQ key bus=1 keyCh=2 mainCh=2 state=distinct blocks=123 bypassedBlocks=4");
+    s.gaps = 2;
+    s.lastGapMs = 1500;
+    s.resets = 3;
+    REQUIRE (sdeq::formatProbe (s)
+             == "SDEQ key bus=1 keyCh=2 mainCh=2 state=distinct blocks=123 bypassedBlocks=4 gaps=2 lastGapMs=1500 resets=3");
     REQUIRE (std::string (sdeq::toString (KeyState::Absent)) == "absent");
     REQUIRE (std::string (sdeq::toString (KeyState::Silent)) == "silent");
     REQUIRE (std::string (sdeq::toString (KeyState::IdenticalToMain)) == "identicalToMain");
@@ -173,4 +180,47 @@ TEST_CASE ("plugin_keyprobe: off-thread destruction defers the logger to the mes
     CHECK (probe.use_count() == 1); // the logger still owns it, pending on the message thread
     CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.5, false);
     CHECK (probe.expired());
+}
+
+TEST_CASE ("plugin_keyprobe: a pause between blocks longer than the threshold counts as a render gap")
+{
+    sdeq::KeyProbe probe;
+    constexpr std::int64_t ms = 1'000'000;
+    probe.noteBlockTime (1000 * ms, 50 * ms);   // first block: nothing to compare with
+    probe.noteBlockTime (1010 * ms, 50 * ms);   // normal spacing
+    REQUIRE (probe.snapshot().gaps == 0);
+    probe.noteBlockTime (2510 * ms, 50 * ms);   // 1.5 s without a call (Logic's bypass)
+    auto s = probe.snapshot();
+    REQUIRE (s.gaps == 1);
+    REQUIRE (s.lastGapMs == 1500);
+    probe.noteBlockTime (2520 * ms, 50 * ms);
+    REQUIRE (probe.snapshot().gaps == 1);
+}
+
+TEST_CASE ("plugin_keyprobe: the processor counts resets and real render gaps")
+{
+    PluginFixture fx;
+    SidechainEQAudioProcessor proc;
+    setLayout (proc, juce::AudioChannelSet::stereo(), juce::AudioChannelSet::disabled());
+    prepareProcessor (proc, 48000.0, 480);
+    processInBlocks (proc, planar (2, 960, 0.005f), 480);
+    REQUIRE (proc.keyProbe().snapshot().gaps == 0);
+    std::this_thread::sleep_for (std::chrono::milliseconds (300));
+    processInBlocks (proc, planar (2, 960, 0.005f), 480);
+    const auto s = proc.keyProbe().snapshot();
+    REQUIRE (s.gaps == 1);
+    REQUIRE (s.lastGapMs >= 250);
+    proc.reset();
+    proc.reset();
+    REQUIRE (proc.keyProbe().snapshot().resets == 2);
+}
+
+TEST_CASE ("plugin_keyprobe: a new gap or reset changes the routing snapshot so it is logged at once")
+{
+    sdeq::KeyProbe::Snapshot a, b;
+    b.gaps = 1;
+    REQUIRE_FALSE (a.sameRouting (b));
+    b = a;
+    b.resets = 1;
+    REQUIRE_FALSE (a.sameRouting (b));
 }
