@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 
 #include "plugin/LayoutRules.h"
@@ -99,6 +101,7 @@ void SidechainEQAudioProcessor::prepareToPlay (double sampleRate, int samplesPer
 
 void SidechainEQAudioProcessor::reset()
 {
+    keyProbe_->noteReset();
     engine_.reset();
 }
 
@@ -191,6 +194,15 @@ void SidechainEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
 
     float* const* mainBase = main.getArrayOfWritePointers();
     const float* const* keyBase = sidechain.getArrayOfReadPointers();
+
+    // Diagnostics: a pause between calls longer than 4 blocks (at least 50 ms) is a render gap.
+    {
+        const double sr = getSampleRate() > 0.0 ? getSampleRate() : 48000.0;
+        const auto threshold = std::max<std::int64_t> (50'000'000, static_cast<std::int64_t> (4.0e9 * numSamples / sr));
+        const auto now = std::chrono::duration_cast<std::chrono::nanoseconds> (
+                             std::chrono::steady_clock::now().time_since_epoch()).count();
+        keyProbe_->noteBlockTime (static_cast<std::int64_t> (now), threshold);
+    }
 
     // Before anything overwrites main.
     keyProbe_->publish (sdeq::classifyKey (numKey > 0 ? keyBase : nullptr, numKey, mainBase, numMain, numSamples),

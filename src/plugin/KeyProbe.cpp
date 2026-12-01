@@ -25,7 +25,8 @@ std::string formatProbe (const KeyProbe::Snapshot& s)
 {
     return "SDEQ key bus=" + std::to_string (s.busEnabled) + " keyCh=" + std::to_string (s.keyCh)
            + " mainCh=" + std::to_string (s.mainCh) + " state=" + toString (s.state)
-           + " blocks=" + std::to_string (s.blocks) + " bypassedBlocks=" + std::to_string (s.bypassedBlocks);
+           + " blocks=" + std::to_string (s.blocks) + " bypassedBlocks=" + std::to_string (s.bypassedBlocks) + " gaps=" + std::to_string (s.gaps)
+           + " lastGapMs=" + std::to_string (s.lastGapMs) + " resets=" + std::to_string (s.resets);
 }
 
 KeyProbeLogger::KeyProbeLogger (std::shared_ptr<const KeyProbe> probe) : probe_ (std::move (probe))

@@ -51,10 +51,15 @@ struct KeyProbe
         int mainCh { 0 };
         std::uint64_t blocks { 0 };
         std::uint64_t bypassedBlocks { 0 };
+        std::uint64_t gaps { 0 };       // times the host stopped calling processBlock (e.g. Logic's own bypass)
+        std::int64_t lastGapMs { 0 };   // length of the most recent gap
+        std::uint64_t resets { 0 };     // reset() calls (AU Reset)
 
+        // Includes the gap and reset counters, so a new gap or reset is logged at once.
         bool sameRouting (const Snapshot& o) const noexcept
         {
-            return state == o.state && busEnabled == o.busEnabled && keyCh == o.keyCh && mainCh == o.mainCh;
+            return state == o.state && busEnabled == o.busEnabled && keyCh == o.keyCh && mainCh == o.mainCh
+                   && gaps == o.gaps && resets == o.resets;
         }
     };
 
@@ -69,6 +74,19 @@ struct KeyProbe
             bypassedBlocks.fetch_add (1, std::memory_order_relaxed);
     }
 
+    // Audio thread, once per block: a pause since the previous block longer than thresholdNs is a gap.
+    void noteBlockTime (std::int64_t nowNs, std::int64_t thresholdNs) noexcept
+    {
+        const auto previous = lastBlockNs.exchange (nowNs, std::memory_order_relaxed);
+        if (previous > 0 && nowNs - previous > thresholdNs)
+        {
+            lastGapMs.store ((nowNs - previous) / 1'000'000, std::memory_order_relaxed);
+            gaps.fetch_add (1, std::memory_order_relaxed);
+        }
+    }
+
+    void noteReset() noexcept { resets.fetch_add (1, std::memory_order_relaxed); }
+
     Snapshot snapshot() const noexcept
     {
         Snapshot s;
@@ -78,12 +96,17 @@ struct KeyProbe
         s.mainCh = mainCh.load (std::memory_order_relaxed);
         s.blocks = blocks.load (std::memory_order_relaxed);
         s.bypassedBlocks = bypassedBlocks.load (std::memory_order_relaxed);
+        s.gaps = gaps.load (std::memory_order_relaxed);
+        s.lastGapMs = lastGapMs.load (std::memory_order_relaxed);
+        s.resets = resets.load (std::memory_order_relaxed);
         return s;
     }
 
     std::atomic<int> state { 0 }, busEnabled { 0 }, keyCh { 0 }, mainCh { 0 };
-    std::atomic<std::uint64_t> blocks { 0 }, bypassedBlocks { 0 };
-    static_assert (std::atomic<std::uint64_t>::is_always_lock_free && std::atomic<int>::is_always_lock_free);
+    std::atomic<std::uint64_t> blocks { 0 }, bypassedBlocks { 0 }, gaps { 0 }, resets { 0 };
+    std::atomic<std::int64_t> lastBlockNs { 0 }, lastGapMs { 0 };
+    static_assert (std::atomic<std::uint64_t>::is_always_lock_free && std::atomic<int>::is_always_lock_free
+                   && std::atomic<std::int64_t>::is_always_lock_free);
 };
 
 // Message thread only.
