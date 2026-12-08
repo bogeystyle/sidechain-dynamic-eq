@@ -27,7 +27,7 @@ catch_discover_tests(sdeq_tests DISCOVERY_MODE PRE_TEST)
 add_executable(sdeq_plugin_tests ${SDEQ_PLUGIN_SOURCES} plugin_tracer_test.cpp plugin_host_props_test.cpp
                plugin_params_golden_test.cpp plugin_state_test.cpp
                plugin_smoothing_test.cpp plugin_bypass_gain_test.cpp
-               plugin_layout_matrix_test.cpp plugin_nokey_test.cpp plugin_keyprobe_test.cpp)
+               plugin_layout_matrix_test.cpp plugin_nokey_test.cpp plugin_keyprobe_test.cpp plugin_editor_test.cpp)
 # The allocation-counting executable replaces global operator new, so it is separate and shares
 # only the plugin sources (same linkage option B).
 add_executable(sdeq_rt_tests ${SDEQ_PLUGIN_SOURCES} alloc_counter.cpp plugin_rt_safety_test.cpp)
