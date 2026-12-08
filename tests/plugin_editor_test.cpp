@@ -40,7 +40,9 @@ TEST_CASE ("plugin_editor: band strip attaches its 13 parameter ids once each")
         expected.add (ids::bandParamId (2, suffix));
     expected.sort (false);
     REQUIRE (got == expected);
-    REQUIRE (! got.containsDuplicates (false));
+    auto unique = got;
+    unique.removeDuplicates (false);
+    REQUIRE (unique.size() == got.size());
 }
 
 TEST_CASE ("plugin_editor: detector freq follows the detector-follows-band toggle")
