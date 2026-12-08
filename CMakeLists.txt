@@ -49,7 +49,8 @@ set(SDEQ_PLUGIN_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/PluginState.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/KeyProbe.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/editor/BandStrip.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/editor/CurveView.cpp)
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/editor/CurveView.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/editor/PluginEditor.cpp)
 
 target_sources(SidechainEQ PRIVATE ${SDEQ_PLUGIN_SOURCES})
 target_include_directories(SidechainEQ PRIVATE src)

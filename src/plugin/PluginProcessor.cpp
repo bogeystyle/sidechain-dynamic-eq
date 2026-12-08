@@ -10,6 +10,7 @@
 #include "plugin/LayoutRules.h"
 #include "plugin/MonitorMix.h"
 #include "plugin/ParamMap.h"
+#include "plugin/editor/PluginEditor.h"
 #include "plugin/ParameterLayout.h"
 #include "plugin/PluginState.h"
 
@@ -289,7 +290,7 @@ void SidechainEQAudioProcessor::setStateInformation (const void* data, int size)
 
 juce::AudioProcessorEditor* SidechainEQAudioProcessor::createEditor()
 {
-    return new juce::GenericAudioProcessorEditor (*this);
+    return new SidechainEQEditor (*this);
 }
 
 SidechainEQAudioProcessor::~SidechainEQAudioProcessor()

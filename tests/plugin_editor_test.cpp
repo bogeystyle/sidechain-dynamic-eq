@@ -17,6 +17,19 @@ namespace ids = sdeq::params;
 namespace {
 void pumpRunLoop() { CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.2, false); }
 
+// Component::findChildWithID looks at direct children only; the knobs live inside band strips.
+juce::Component* findDescendantWithID (juce::Component& root, const juce::String& id)
+{
+    for (auto* child : root.getChildren())
+    {
+        if (child->getComponentID() == id)
+            return child;
+        if (auto* found = findDescendantWithID (*child, id))
+            return found;
+    }
+    return nullptr;
+}
+
 std::array<sdeq::CurveBand, 4> bandsFromParams (SidechainEQAudioProcessor& p)
 {
     std::array<sdeq::CurveBand, 4> bands {};
@@ -146,7 +159,7 @@ TEST_CASE ("plugin_editor: controls follow host automation while the editor is o
     SidechainEQAudioProcessor proc;
     std::unique_ptr<juce::AudioProcessorEditor> ed (proc.createEditor());
 
-    auto* gain = dynamic_cast<juce::Slider*> (ed->findChildWithID ("b1_gain"));
+    auto* gain = dynamic_cast<juce::Slider*> (findDescendantWithID (*ed, "b1_gain"));
     REQUIRE (gain != nullptr);
     sdeq::test::setParam (proc, "b1_gain", -6.0f);
     pumpRunLoop();
