@@ -8,6 +8,7 @@
 
 #include "plugin/editor/BandStrip.h"
 #include "plugin/editor/CurveView.h"
+#include "plugin/editor/PluginEditor.h"
 #include "plugin/CurveModel.h"
 #include "plugin_test_helpers.h"
 
@@ -88,4 +89,66 @@ TEST_CASE ("plugin_editor: curve view treats sample rate 0 as 48 kHz")
         REQUIRE (std::isfinite (zero.responseDbAt (f)));
         REQUIRE (zero.responseDbAt (f) == ref.responseDbAt (f));
     }
+}
+
+TEST_CASE ("plugin_editor: createEditor returns a 960 x 600 SidechainEQEditor")
+{
+    sdeq::test::PluginFixture fixture;
+    SidechainEQAudioProcessor proc;
+    std::unique_ptr<juce::AudioProcessorEditor> ed (proc.createEditor());
+    auto* editor = dynamic_cast<SidechainEQEditor*> (ed.get());
+    REQUIRE (editor != nullptr);
+    REQUIRE (editor->getWidth() == 960);
+    REQUIRE (editor->getHeight() == 600);
+    REQUIRE (! editor->isResizable());
+}
+
+TEST_CASE ("plugin_editor: every parameter has exactly one control attached")
+{
+    sdeq::test::PluginFixture fixture;
+    SidechainEQAudioProcessor proc;
+    SidechainEQEditor editor (proc);
+
+    juce::StringArray all;
+    for (auto* p : proc.getParameters())
+        if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*> (p))
+            all.add (withId->paramID);
+    all.sort (false);
+
+    auto attached = editor.attachedParameterIds();
+    attached.sort (false);
+    REQUIRE (all.size() == 55);
+    REQUIRE (attached == all);
+}
+
+TEST_CASE ("plugin_editor: creating and destroying the editor 20 times while processing is clean")
+{
+    sdeq::test::PluginFixture fixture;
+    SidechainEQAudioProcessor proc;
+    sdeq::test::setLayout (proc, juce::AudioChannelSet::stereo(), juce::AudioChannelSet::disabled());
+    sdeq::test::prepareProcessor (proc, 48000.0, 256);
+
+    const sdeq::test::Planar block (2, std::vector<float> (256, 0.1f));
+    for (int i = 0; i < 20; ++i)
+    {
+        std::unique_ptr<juce::AudioProcessorEditor> ed (proc.createEditor());
+        REQUIRE (ed != nullptr);
+        CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.02, false);
+        sdeq::test::processInBlocks (proc, block, 256);
+        ed.reset();
+        sdeq::test::processInBlocks (proc, block, 256);
+    }
+}
+
+TEST_CASE ("plugin_editor: controls follow host automation while the editor is open")
+{
+    sdeq::test::PluginFixture fixture;
+    SidechainEQAudioProcessor proc;
+    std::unique_ptr<juce::AudioProcessorEditor> ed (proc.createEditor());
+
+    auto* gain = dynamic_cast<juce::Slider*> (ed->findChildWithID ("b1_gain"));
+    REQUIRE (gain != nullptr);
+    sdeq::test::setParam (proc, "b1_gain", -6.0f);
+    pumpRunLoop();
+    REQUIRE (gain->getValue() == Catch::Approx (-6.0).margin (0.01));
 }
