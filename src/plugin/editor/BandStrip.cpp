@@ -1,6 +1,7 @@
 #include "plugin/editor/BandStrip.h"
 
 #include "plugin/ParameterLayout.h"
+#include "plugin/editor/SliderText.h"
 
 namespace ids = sdeq::params;
 
@@ -18,12 +19,17 @@ BandStrip::BandStrip (juce::AudioProcessorValueTreeState& apvts, int bandIndex0t
     addCombo (keyCombo_, keyAttachment_, id (ids::kKey));
     addToggle (detFollowButton_, detFollowAttachment_, id (ids::kDetFollow), "Det follows band");
 
-    const std::array<std::pair<std::string_view, const char*>, kNumKnobs> knobDefs { {
-        { ids::kFreq, "Freq" }, { ids::kQ, "Q" }, { ids::kGain, "Gain" },
-        { ids::kThresh, "Threshold" }, { ids::kRatio, "Ratio" }, { ids::kMaxCut, "Max Cut" },
-        { ids::kAttack, "Attack" }, { ids::kRelease, "Release" }, { ids::kDetFreq, "Det Freq" } } };
+    using sdeq::ui::Unit;
+    struct KnobDef { std::string_view suffix; const char* text; Unit unit; };
+    const std::array<KnobDef, kNumKnobs> knobDefs { {
+        { ids::kFreq, "Freq", Unit::Hz }, { ids::kQ, "Q", Unit::Plain }, { ids::kGain, "Gain", Unit::Db },
+        { ids::kThresh, "Threshold", Unit::Db }, { ids::kRatio, "Ratio", Unit::Ratio }, { ids::kMaxCut, "Max Cut", Unit::DbAmount },
+        { ids::kAttack, "Attack", Unit::Ms }, { ids::kRelease, "Release", Unit::Ms }, { ids::kDetFreq, "Det Freq", Unit::Hz } } };
     for (std::size_t i = 0; i < knobs_.size(); ++i)
-        addKnob (knobs_[i], id (knobDefs[i].first), knobDefs[i].second);
+    {
+        addKnob (knobs_[i], id (knobDefs[i].suffix), knobDefs[i].text);
+        sdeq::ui::setUnitText (knobs_[i].slider, knobDefs[i].unit);
+    }
 
     detFollowButton_.onStateChange = [this] { updateDetectorFreqEnabled(); };
     updateDetectorFreqEnabled();

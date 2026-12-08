@@ -102,6 +102,9 @@ void CurveView::paint (juce::Graphics& g)
     g.setFont (11.0f);
     for (const auto& [hz, text] : { std::pair { 100.0, "100" }, std::pair { 1000.0, "1k" }, std::pair { 10000.0, "10k" } })
         g.drawText (text, juce::Rectangle<float> (xOf (hz) + 2.0f, area.getBottom() - 14.0f, 30.0f, 12.0f), juce::Justification::left);
+    for (const double db : { 20.0, 10.0, 0.0, -10.0, -20.0 })
+        g.drawText ((db > 0.0 ? "+" : "") + juce::String (juce::roundToInt (db)) + " dB",
+                    juce::Rectangle<float> (area.getX() + 4.0f, yOf (db) - 13.0f, 44.0f, 12.0f), juce::Justification::left);
     g.drawText ("Static EQ (ducking not shown)", area.reduced (6.0f, 3.0f), juce::Justification::topRight);
 
     const auto bands = currentBands();

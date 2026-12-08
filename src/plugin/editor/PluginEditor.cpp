@@ -1,6 +1,7 @@
 #include "plugin/editor/PluginEditor.h"
 
 #include "plugin/ParameterLayout.h"
+#include "plugin/editor/SliderText.h"
 
 namespace ids = sdeq::params;
 
@@ -34,6 +35,7 @@ SidechainEQEditor::SidechainEQEditor (SidechainEQAudioProcessor& p)
     outputGainSlider_.setTextBoxStyle (juce::Slider::TextBoxRight, false, 80, 20);
     addAndMakeVisible (outputGainSlider_);
     outputGainAttachment_ = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (apvts, gainId, outputGainSlider_);
+    sdeq::ui::setUnitText (outputGainSlider_, sdeq::ui::Unit::Db);
 
     monitorLabel_.setText ("Monitor", juce::dontSendNotification);
     addAndMakeVisible (monitorLabel_);
