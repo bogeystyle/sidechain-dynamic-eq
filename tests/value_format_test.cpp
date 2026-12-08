@@ -23,6 +23,9 @@ TEST_CASE ("value format: dB, ms, ratio and Q")
     REQUIRE (formatValue (Unit::Db, -6.0) == "-6.0 dB");
     REQUIRE (formatValue (Unit::Db, 0.0) == "0.0 dB");
     REQUIRE (formatValue (Unit::Db, 4.0) == "+4.0 dB");
+    REQUIRE (formatValue (Unit::DbAmount, 6.0) == "6.0 dB");   // max cut: an amount, never "+"
+    REQUIRE (formatValue (Unit::DbAmount, 0.0) == "0.0 dB");
+    REQUIRE (parseValue (Unit::DbAmount, "12 dB") == 12.0);
     REQUIRE (formatValue (Unit::Ms, 10.0) == "10.0 ms");
     REQUIRE (formatValue (Unit::Ms, 0.4) == "0.4 ms");
     REQUIRE (formatValue (Unit::Ms, 150.0) == "150 ms");
