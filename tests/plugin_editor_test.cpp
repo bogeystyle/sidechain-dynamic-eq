@@ -1,5 +1,6 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <cmath>
 
 #include <CoreFoundation/CoreFoundation.h>
 
@@ -164,4 +165,29 @@ TEST_CASE ("plugin_editor: controls follow host automation while the editor is o
     sdeq::test::setParam (proc, "b1_gain", -6.0f);
     pumpRunLoop();
     REQUIRE (gain->getValue() == Catch::Approx (-6.0).margin (0.01));
+}
+
+TEST_CASE ("plugin_editor: knobs show units with sensible rounding and accept typed units")
+{
+    using namespace sdeq::test;
+    PluginFixture fx;
+    SidechainEQAudioProcessor proc;
+    prepareProcessor (proc, 48000.0, 512);
+    setParam (proc, "b1_freq", 90.0f);
+    setParam (proc, "b1_ratio", 4.0f);
+    std::unique_ptr<juce::AudioProcessorEditor> editor (proc.createEditor());
+    for (int i = 0; i < 3; ++i)
+        CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.1, false);
+
+    auto* freq = dynamic_cast<juce::Slider*> (findDescendantWithID (*editor, "b1_freq"));
+    auto* ratio = dynamic_cast<juce::Slider*> (findDescendantWithID (*editor, "b1_ratio"));
+    auto* gain = dynamic_cast<juce::Slider*> (findDescendantWithID (*editor, "output_gain"));
+    REQUIRE (freq != nullptr);
+    REQUIRE (ratio != nullptr);
+    REQUIRE (gain != nullptr);
+    REQUIRE (freq->getTextFromValue (freq->getValue()) == "90 Hz");
+    REQUIRE (ratio->getTextFromValue (ratio->getValue()) == "4.0:1");
+    REQUIRE (gain->getTextFromValue (gain->getValue()) == "0.0 dB");
+    REQUIRE (std::abs (freq->getValueFromText ("3k") - 3000.0) < 1e-6);
+    REQUIRE (std::abs (freq->getValueFromText ("nonsense") - freq->getValue()) < 1e-6);  // unreadable text keeps the value
 }
