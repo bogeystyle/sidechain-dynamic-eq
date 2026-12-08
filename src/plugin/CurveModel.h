@@ -1,0 +1,43 @@
+#pragma once
+
+// JUCE-free model of the editor's static EQ curve: the sum of every enabled band's response,
+// designed with the same makeCoeffs the audio path uses. Ducking is not included.
+
+#include <array>
+#include <cmath>
+
+#include "dsp/EqResponse.h"
+#include "dsp/Svf.h"
+#include "plugin/ParamMap.h"
+
+namespace sdeq {
+
+struct CurveBand
+{
+    bool on {};
+    sdeq::dsp::FilterType type { sdeq::dsp::FilterType::Bell };
+    double freqHz { 1000.0 }, q { 1.0 }, gainDb { 0.0 };
+};
+
+// A non-positive or non-finite sample rate counts as 48 kHz (the editor can open before prepareToPlay).
+inline double combinedResponseDb (const std::array<CurveBand, 4>& bands, double sampleRate, double freqHz) noexcept
+{
+    const double sr = (std::isfinite (sampleRate) && sampleRate > 0.0) ? sampleRate : 48000.0;
+    double total = 0.0;
+    for (const auto& b : bands)
+    {
+        if (! b.on)
+            continue;
+        const auto c = sdeq::dsp::makeCoeffs (b.type, sr, b.freqHz, b.q, b.gainDb);
+        total += sdeq::dsp::EqResponse::magnitudeDb (c, sr, freqHz);
+    }
+    return total;
+}
+
+inline CurveBand toCurveBand (const BandParamValues& v) noexcept
+{
+    const auto p = toBandParams (v);
+    return { p.enabled, p.type, p.freqHz, p.q, p.gainDb };
+}
+
+} // namespace sdeq
