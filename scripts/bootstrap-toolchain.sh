@@ -7,8 +7,7 @@
 # by absolute path from .venv/bin.
 set -euo pipefail
 
-# Where the tools come from. "pypi" is the pinned PyPI wheels that Charlie
-# approved at the legitimacy checkpoint (plan 01-01, Task 1).
+# Where the tools come from. "pypi" is the pinned PyPI wheels.
 TOOL_SOURCE="pypi"
 
 case "$TOOL_SOURCE" in

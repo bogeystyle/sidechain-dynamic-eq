@@ -224,7 +224,7 @@ TEST_CASE ("plugin_bypass_gain: a NaN wet signal cannot leak into a fully bypass
     for (std::size_t c = 2; c < 4; ++c)
         std::fill (in[c].begin(), in[c].end(), std::numeric_limits<float>::quiet_NaN());
 
-    // Not bypassed, the monitor no longer passes the NaN key through (IN-01).
+    // Not bypassed, the monitor no longer passes the NaN key through.
     const auto wet = processInBlocks (proc, in, 480);
     REQUIRE (std::isfinite (wet[0][100]));
 

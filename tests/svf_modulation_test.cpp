@@ -12,7 +12,7 @@
 #include <numbers>
 #include <vector>
 
-// FILT-03: modulating band gain every sample (D-04 reference) or per sub-block must not
+// Modulating band gain every sample (the reference) or per sub-block must not
 // click, zipper or go unstable. Trajectories are pre-computed; the library does no smoothing.
 
 using namespace sdeq::test;
@@ -49,7 +49,7 @@ std::size_t prerollLength (const Cfg& c, double startDb)
     return settleLength (d.coeffs().g, d.coeffs().k, 1e-6);
 }
 
-// Gain follows traj with an update every K samples (K = 1 is the D-04 reference); the gain
+// Gain follows traj with an update every K samples (K = 1 is the reference); the gain
 // is held at the trajectory value of each block's first sample. x holds pre + traj.size()
 // samples; only the trajectory part of the output is returned.
 std::vector<double> runTraj (const Cfg& c, const std::vector<double>& x, const std::vector<double>& traj,
@@ -181,7 +181,7 @@ TEST_CASE ("svf modulation: sub-block hold deviation is bounded", "[slow]")
     // Group 0: Bell (any Q) and shelves at Q = 1, bound 1.5*delta_K as planned. Group 1:
     // shelves at Q = 8. A shelf's g depends on sqrt(A), so its pole moves with the gain and a
     // held gain step also mismatches the state of a Q = 8 resonator. Measured worst ratios
-    // are 2.309 (K=16) and 2.385 (K=32); D-05 calibrated bound for this group is 3.0*delta_K
+    // are 2.309 (K=16) and 2.385 (K=32); the calibrated bound for this group is 3.0*delta_K
     // (decision recorded in the 02-03 SUMMARY). The other group measured at most 0.83.
     constexpr double groupTol[2] = { 1.5, 3.0 };
     WorstError worst[2][2];
@@ -430,7 +430,7 @@ TortureResult tortureRun (FilterType type, double fs, double fc, double q, std::
 
 TEST_CASE ("svf modulation: random gain torture stays finite and bounded", "[slow]")
 {
-    // D-05: the planned fixed 1e3 cap was an uncalibrated guess. The steady-state peak of a
+    // The planned fixed 1e3 cap was an uncalibrated guess. The steady-state peak of a
     // shelf or bell is about max(1,Q)*A^2 (cookbook LowShelf, fs 96k, fc 47040, Q 18: static
     // peak |H| = 4505 at +48 dB, 267 at +24 dB). Measured worst torture peak is 1498, below
     // that static gain. Per-run bound = 4 * max(1,Q) * max(1,A_max^2), A_max = 10^(48/40)

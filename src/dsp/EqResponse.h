@@ -1,7 +1,7 @@
 #pragma once
 
 // Analytic magnitude response of one SVF band, for the UI curve. Reads only SvfCoeffs, the
-// same struct tick() runs with, so the drawn curve cannot drift from the audio path (D-02).
+// same struct tick() runs with, so the drawn curve cannot drift from the audio path.
 // Closed form with x = tan(pi f / fs) / g, one tan per call:
 //   Nr = m0 (1 - x^2) + m2,  Ni = x (m0 k + m1),  Dr = 1 - x^2,  Di = k x
 // Safe for UI use: f clamps to [0, fs/2], non-finite input or fs <= 0 gives 0 dB, output

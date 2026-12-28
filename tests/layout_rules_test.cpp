@@ -2,7 +2,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-// HOST-06: the main bus is mono or stereo with the same width in and out, and
+// The main bus is mono or stereo with the same width in and out, and
 // the sidechain is disabled (0), mono (1) or stereo (2) whatever the main width.
 
 // The predicate has to be usable in constant expressions.

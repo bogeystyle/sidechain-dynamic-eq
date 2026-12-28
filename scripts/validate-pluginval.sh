@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# pluginval at strictness 5 on the installed AU (QUAL-03).
+# pluginval at strictness 5 on the installed AU.
 # Usage: scripts/validate-pluginval.sh [DEST]   (default: the installed copy of the last build)
 # pluginval v1.0.4 lives in tools/pluginval/ (gitignored); its zip is checked against
 # scripts/pluginval.sha256 before every run. PLUGINVAL overrides the binary path.

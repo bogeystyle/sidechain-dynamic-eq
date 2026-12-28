@@ -22,26 +22,25 @@ Audio Unit (AUv2), C++20 and JUCE 9, Apple Silicon.
 - **Real-time safe:** a test counts heap allocations on the audio path and requires zero.
 - **Automation-safe:** the 55 parameters are locked by a golden-file test, so an update can't quietly change a saved project.
 
+Why it works this way, and what was measured: [docs/DESIGN.md](docs/DESIGN.md).
+
 ## Status
 
-In development. The engine, the plugin and a first editor work in Logic Pro 11.
+In development. The engine, the plugin and a first editor work in Logic Pro 11. Next:
 
-| Phase | | |
-|---|---|---|
-| 1 | Toolchain and Logic spike | done |
-| 2 | Filter core | done |
-| 3 | Dynamics engine | done |
-| 4 | Plugin integration and first Logic test | done |
-| 5 | Monitoring and audio-to-UI data path | next |
-| 6 | Interactive curve with live gain reduction | |
-| 7 | Spectrum analyzer | |
-| 8 | Hardening and release | |
+- Listen to what a band's detector hears, and to only what is being cut
+- Drag bands on the curve and see gain reduction live
+- A spectrum analyzer for both signals, so masking is visible
 
-The current editor shows the static EQ curve. Live gain reduction arrives in Phase 6.
+**Known limits**
+
+- The curve shows the static EQ, not the ducking.
+- Shelves overshoot at high Q: a -12 dB low shelf at Q 6 also boosts by about 13 dB near its corner.
+- Clicks on Logic's own bypass button were heard in one early build and not since. The cause wasn't found.
 
 ## Testing
 
-224 automated tests run offline without a DAW. Every pull request builds on a clean Apple Silicon Mac and must pass them, Apple's `auval`, and [pluginval](https://github.com/Tracktion/pluginval) at strictness 5. Results from Logic itself are in [docs/PHASE4-DECISIONS.md](docs/PHASE4-DECISIONS.md).
+224 automated tests run offline without a DAW. Every pull request builds on a clean Apple Silicon Mac and must pass them, Apple's `auval`, and [pluginval](https://github.com/Tracktion/pluginval) at strictness 5. Logic itself can't be automated, so it has a short [manual checklist](docs/LOGIC-TESTING.md).
 
 ## Requirements
 
@@ -62,7 +61,7 @@ scripts/reset-au.sh                                      # clear AU cache, reins
 
 `scripts/reset-au.sh --light` keeps the AU cache (faster iteration). `--bump-patch` raises the patch in `VERSION` so Logic re-registers the rebuilt plugin: `scripts/reset-au.sh --bump-patch`. Other arguments pass through to CMake.
 
-The Audio Unit identity codes are frozen in [docs/AU-IDS.md](docs/AU-IDS.md). Phase 1 results are in [docs/PHASE1-DECISIONS.md](docs/PHASE1-DECISIONS.md).
+The Audio Unit identity codes are frozen in [docs/AU-IDS.md](docs/AU-IDS.md).
 
 ## License
 

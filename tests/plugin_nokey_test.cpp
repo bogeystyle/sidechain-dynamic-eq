@@ -1,5 +1,5 @@
-// DYN-05: an External band with no usable key never produces garbage. A silent key (bus enabled,
-// zeros) means no reduction; a disabled bus falls back to self-keying (D1/D2).
+// An External band with no usable key never produces garbage. A silent key (bus enabled,
+// zeros) means no reduction; a disabled bus falls back to self-keying.
 
 #include "plugin_test_helpers.h"
 

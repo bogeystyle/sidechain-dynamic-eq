@@ -6,7 +6,7 @@
 namespace sdeq::dsp {
 
 // Below this the reduction snaps to exact 0, so a released band reaches unity gain in finite
-// time and never leaves denormals behind (D-08).
+// time and never leaves denormals behind.
 inline constexpr double kReductionSnapDb = 1e-6;
 
 // One-pole coefficient for a time constant: exp(-1 / max(tau * fs, 1)). A non-finite tau counts
@@ -17,7 +17,7 @@ inline double onePoleCoef (double tauSec, double sampleRate) noexcept
     return std::exp (-1.0 / (samples > 1.0 ? samples : 1.0));
 }
 
-// User time in ms, floored at minCycles detector cycles (D-09): below one detector cycle the
+// User time in ms, floored at minCycles detector cycles: below one detector cycle the
 // gain would follow the detector's own ripple. A non-finite or negative userMs counts as 0, and
 // an unusable detector frequency or cycle count gives no floor.
 inline double flooredTauSec (double userMs, double detectorHz, double minCycles) noexcept
@@ -28,7 +28,7 @@ inline double flooredTauSec (double userMs, double detectorHz, double minCycles)
     return std::max (userSec, floorSec);
 }
 
-// Smooth-branching one-pole on the gain reduction in dB, run after the gain computer (D-08):
+// Smooth-branching one-pole on the gain reduction in dB, run after the gain computer:
 // r = target + a * (r - target), with a the attack coefficient while the target is above r and
 // the release coefficient otherwise. A tie (target == r) takes the release branch and leaves r
 // unchanged. While the target is 0, r below kReductionSnapDb snaps to exact 0; non-finite r

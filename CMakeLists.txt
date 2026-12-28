@@ -22,7 +22,7 @@ CPMAddPackage(NAME JUCE GITHUB_REPOSITORY juce-framework/JUCE GIT_TAG 9.0.5 GIT_
 # Top level, so `ctest --test-dir build` sees tests registered in subdirectories.
 include(CTest)
 
-# Flipped by plan 01-03 for the "does Logic show the Side Chain menu" A/B.
+# OFF starts the plugin with the sidechain bus disabled (for testing hosts).
 option(SDEQ_SIDECHAIN_DEFAULT_ON "Sidechain bus enabled by default" ON)
 
 juce_add_plugin(SidechainEQ

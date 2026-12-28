@@ -11,3 +11,7 @@ Testing/
 # Downloaded tools (never committed)
 tools/
 .cpm-cache/
+
+# Private working notes
+.planning/
+.claude/

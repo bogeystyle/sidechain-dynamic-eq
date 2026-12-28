@@ -10,7 +10,7 @@
 #include "plugin/editor/BandStrip.h"
 #include "plugin/editor/CurveView.h"
 
-// Stopgap editor (before Phase 6): top row, static curve, four band strips. Parameters are
+// The editor: top row, static curve, four band strips. Parameters are
 // bound through attachments only; nothing here touches the audio thread.
 class SidechainEQEditor : public juce::AudioProcessorEditor
 {

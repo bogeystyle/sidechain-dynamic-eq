@@ -68,7 +68,7 @@ TEST_CASE ("plugin_host_props: all bands off is bit-identical pass-through")
     }
 }
 
-TEST_CASE ("plugin_host_props: invalid sample rates still give finite output (IN-02)")
+TEST_CASE ("plugin_host_props: invalid sample rates still give finite output")
 {
     sdeq::test::PluginFixture fixture;
     const double bad[] { 0.0, -48000.0, std::numeric_limits<double>::quiet_NaN() };
@@ -94,7 +94,7 @@ TEST_CASE ("plugin_host_props: invalid sample rates still give finite output (IN
     }
 }
 
-TEST_CASE ("plugin_host_props: invalid sample rates fall back to a 10 ms bypass ramp (IN-02)")
+TEST_CASE ("plugin_host_props: invalid sample rates fall back to a 10 ms bypass ramp")
 {
     sdeq::test::PluginFixture fixture;
     const double bad[] { 0.0, -48000.0, std::numeric_limits<double>::quiet_NaN() };

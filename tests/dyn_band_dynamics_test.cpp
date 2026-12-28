@@ -141,7 +141,7 @@ TEST_CASE ("dyn band step: attack and release times match the settings")
             atkMin = std::min (atkMin, atk); atkMax = std::max (atkMax, atk);
             relMin = std::min (relMin, rel); relMax = std::max (relMax, rel);
         }
-        // D-21: symmetric settings prove rate independence (ms); asymmetric settings carry the
+        // Symmetric settings prove rate independence (ms); asymmetric settings carry the
         // branch-switching bias of the 2 f_det ripple, bounded as a fraction of the setting.
         if (s[0] == s[1])
             worstSymSpread = std::max ({ worstSymSpread, atkMax - atkMin, relMax - relMin });

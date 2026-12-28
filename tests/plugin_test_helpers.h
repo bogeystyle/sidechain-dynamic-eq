@@ -120,7 +120,7 @@ inline Planar processInBlocks (SidechainEQAudioProcessor& p, Planar planar, int 
 // The engine a processor-vs-engine oracle compares against: configured exactly as
 // SidechainEQAudioProcessor::prepareToPlay plus its first control tick configure engine_
 // (prepare, NoKeyPolicy::UseInternal, then every band's params). When a later plan changes
-// the processor's engine setup (plan 05 adds the enable fade), update this in the same commit.
+// the processor's engine setup, update this in the same commit.
 inline sdeq::dsp::DynamicEqEngine makeOracleEngine (double sampleRate,
                                                     const std::array<sdeq::dsp::BandParams, 4>& bands)
 {

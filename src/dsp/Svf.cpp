@@ -8,7 +8,7 @@ namespace sdeq::dsp {
 
 namespace {
 
-// Parameter ranges (D-01). The tested and UI ranges, 20 Hz to 20 kHz and +-24 dB, sit inside.
+// Parameter ranges. The tested and UI ranges, 20 Hz to 20 kHz and +-24 dB, sit inside.
 constexpr double kMinFreqHz = 5.0;
 constexpr double kMaxFreqRatio = 0.49; // of the sample rate; tan(0.49 pi) is about 32, still finite
 constexpr double kMinQ = 0.1;

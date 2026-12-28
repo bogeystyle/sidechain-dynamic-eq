@@ -48,10 +48,10 @@ public:
     void setTuning (const DetectorTuning& tuning) noexcept;
     void reset() noexcept;
 
-    // Opt-in enable/disable fade (default 0 = hard switch, exact Phase 3 behavior). While fading
-    // out, the band keeps running; it is skipped only once active() is false (F1, F3).
+    // Opt-in enable/disable fade (default 0 = hard switch). While fading
+    // out, the band keeps running; it is skipped only once active() is false.
     void setEnableFadeMs (double ms) noexcept;
-    // F4: jumps the fade to its target (fully on or fully off) without a ramp.
+    // Jumps the fade to its target (fully on or fully off) without a ramp.
     void snapEnableFade() noexcept;
     bool active() const noexcept { return params_.enabled || mix_ > 0.0; }
 

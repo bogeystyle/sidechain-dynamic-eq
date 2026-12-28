@@ -1,4 +1,4 @@
-# Phase 4 Logic checklist
+# Testing in Logic
 
 About 20 minutes. You need one project with a vocal, a guitar bus, a kick and a bass.
 
@@ -6,8 +6,7 @@ About 20 minutes. You need one project with a vocal, a guitar bus, a kick and a 
 
 Quit Logic first. In Terminal, from the project folder:
 
-1. Install and refresh (skip if Claude already did it):
-   `scripts/reset-au.sh --light`
+1. Install and refresh: `scripts/reset-au.sh --light`
 2. Open a log window and leave it running:
    `/usr/bin/log stream --predicate 'eventMessage CONTAINS "SDEQ"' --level info`
    (`/usr/bin/` matters: plain `log` is a different command in zsh.)

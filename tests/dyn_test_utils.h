@@ -91,7 +91,7 @@ inline std::size_t wholePeriodWindow (double fs, double freqHz, double maxSecond
     return static_cast<std::size_t> (std::llround (k * period));
 }
 
-// Peak gain-reduction ripple of a steady in-band tone at a detector tuned to it (D-20).
+// Peak gain-reduction ripple of a steady in-band tone at a detector tuned to it.
 // The mean-square ripple sits at 2f; the detector one-pole has tau = 0.5/f, so at 2f its gain is
 // h = 1/sqrt(1 + (2 pi 2f tau)^2) = 1/sqrt(1 + (2 pi)^2) = 0.157. ms ~ (A^2/2)(1 - h cos), so the
 // level swings 10 log10(1 + h) = +0.63 dB and 10 log10(1 - h) = -0.74 dB; the larger, 0.74 dB, is

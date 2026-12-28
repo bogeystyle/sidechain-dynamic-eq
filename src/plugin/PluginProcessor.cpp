@@ -16,7 +16,7 @@
 
 #include <os/log.h>
 
-// IN-02: the processor's fixed two-entry pointer arrays, the engine and the layout rules must
+// The processor's fixed two-entry pointer arrays, the engine and the layout rules must
 // agree on channel and band counts.
 static_assert (sdeq::dsp::DynamicEqEngine::kMaxChannels == 2
                    && sdeq::dsp::kMaxAudioChannels == sdeq::dsp::DynamicEqEngine::kMaxChannels
@@ -79,9 +79,9 @@ void SidechainEQAudioProcessor::prepareToPlay (double sampleRate, int samplesPer
             sampleRate, samplesPerBlock, getTotalNumInputChannels() - sc,
             getTotalNumOutputChannels(), sc);
 
-    engine_.setEnableFadeMs (5.0); // F1: band on/off fades over 5 ms
+    engine_.setEnableFadeMs (5.0); // Band on/off fades over 5 ms
     engine_.prepare (sampleRate);
-    // D1: an external-keyed band with no key feeds from the main signal (what Logic's
+    // An external-keyed band with no key feeds from the main signal (what Logic's
     // Side Chain = None gives). Not a user parameter in v1.
     engine_.setNoKeyPolicy (sdeq::dsp::NoKeyPolicy::UseInternal);
     tickPhase_ = 0;
@@ -174,7 +174,7 @@ void SidechainEQAudioProcessor::updateBandTargets (bool snap) noexcept
         engine_.setBandParams (band, p);
     }
     if (snap)
-        engine_.snapEnableFades(); // F4: a band that is on at load starts fully on
+        engine_.snapEnableFades(); // A band that is on at load starts fully on
 }
 
 void SidechainEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
@@ -189,7 +189,7 @@ void SidechainEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
 
     const int numSamples = buffer.getNumSamples();
     const int numMain = std::min (main.getNumChannels(), kMaxCh);
-    // D2: a key is present exactly when the sidechain bus is enabled and has channels. A silent
+    // A key is present exactly when the sidechain bus is enabled and has channels. A silent
     // key is still a key (no reduction); it never switches the band to the main signal.
     const int numKey = (scBus != nullptr && scBus->isEnabled()) ? std::min (sidechain.getNumChannels(), kMaxCh) : 0;
 

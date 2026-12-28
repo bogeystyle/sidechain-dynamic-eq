@@ -5,7 +5,7 @@
 
 namespace sdeq::dsp {
 
-// Fixed soft-knee width in dB (not a parameter) and the engine's parameter limits (D-10).
+// Fixed soft-knee width in dB (not a parameter) and the engine's parameter limits.
 inline constexpr double kKneeDb = 6.0;
 inline constexpr double kMaxRatio = 100.0;
 inline constexpr double kMaxCutLimitDb = 48.0;

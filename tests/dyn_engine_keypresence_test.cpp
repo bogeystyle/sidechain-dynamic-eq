@@ -1,4 +1,4 @@
-// IN-03 / D4: the key flips present -> absent -> present at block edges. Output must be finite,
+// The key flips present -> absent -> present at block edges. Output must be finite,
 // identical for every block size, and no worse than a continuous key whose level steps at the
 // same instants. Flips happen at tone peaks (3 kHz cosine at samples 24000 and 48000).
 
@@ -127,7 +127,7 @@ TEST_CASE ("dyn_engine_keypresence: NoReduction flips are finite and identical f
     requireFiniteAndBlockInvariant (NoKeyPolicy::NoReduction);
 }
 
-TEST_CASE ("dyn_engine_keypresence: a presence flip is no worse than a key level step (D4)")
+TEST_CASE ("dyn_engine_keypresence: a presence flip is no worse than a key level step")
 {
     const Chans flip = runFlips (480, NoKeyPolicy::UseInternal, cosTone (kTotal, kQuietKey), true);
     const Chans cont = runFlips (480, NoKeyPolicy::UseInternal, steppedKey(), false);

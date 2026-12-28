@@ -90,7 +90,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
     layout.add (std::make_unique<Bool> (makeId (kBypass), "Bypass", false));
     layout.add (std::make_unique<Float> (makeId (kOutputGain), "Output Gain", tenthDbRange (-24.0f, 24.0f), 0.0f));
 
-    // Kept as in Phase 1: same ID, version hint, name and choices (AU parameter ID 1236319578).
+    // Frozen from the first build: ID, version hint, name and choices (AU parameter ID 1236319578).
     layout.add (std::make_unique<Choice> (makeId (kMonitor), "Monitor",
                                           juce::StringArray { "Main", "Sidechain", "Main + Sidechain" }, 0));
 

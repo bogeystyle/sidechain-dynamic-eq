@@ -1,4 +1,4 @@
-// Band enable/disable fade (F1-F4): bounded steps at a tone PEAK (not a zero crossing, where a
+// Band enable/disable fade: bounded steps at a tone PEAK (not a zero crossing, where a
 // hard switch would pass too), bit-exact hard behavior at fade 0, no reset on a mid-fade re-enable.
 
 #include <catch2/catch_test_macros.hpp>
@@ -134,7 +134,7 @@ float toneStep (double hz = 1000.0)
 
 } // namespace
 
-TEST_CASE ("dyn band fade: fade 0 is the hard Phase 3 switch, identical with or without the call")
+TEST_CASE ("dyn band fade: fade 0 is a hard switch, identical with or without the call")
 {
     const auto a = run (0.0, staticBand (true), { { 24000, false } }, 48000, true);
     const auto b = run (0.0, staticBand (true), { { 24000, false } }, 48000, false);
@@ -216,7 +216,7 @@ TEST_CASE ("dyn band fade: grTrace reports the reduction while fading and 0 once
         REQUIRE (fade.gr[static_cast<std::size_t> (i)] == 0.0f);
 }
 
-TEST_CASE ("dyn band fade: a band enabled and snapped before processing starts fully on (F4)")
+TEST_CASE ("dyn band fade: a band enabled and snapped before processing starts fully on")
 {
     const auto hard = run (0.0, dynamicBand (true), {}, 9600);
     const auto fade = run (5.0, dynamicBand (true), {}, 9600);

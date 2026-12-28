@@ -12,7 +12,7 @@ double keepFinite (double candidate, double previous) noexcept
     return std::isfinite (candidate) ? candidate : previous;
 }
 
-// A non-finite numeric field keeps its previous value (D-01 style); ratio, max cut and the
+// A non-finite numeric field keeps its previous value; ratio, max cut and the
 // times are clamped to their engine ranges. Frequency, Q and gain are clamped by SvfDesign.
 BandParams sanitize (BandParams p, const BandParams& previous) noexcept
 {
@@ -28,7 +28,7 @@ BandParams sanitize (BandParams p, const BandParams& previous) noexcept
     return p;
 }
 
-// A non-finite field keeps its previous value (D-01 style); the detector and ballistics floors
+// A non-finite field keeps its previous value; the detector and ballistics floors
 // handle the rest of the range.
 DetectorTuning sanitizeTuning (DetectorTuning t, const DetectorTuning& d) noexcept
 {
@@ -38,7 +38,7 @@ DetectorTuning sanitizeTuning (DetectorTuning t, const DetectorTuning& d) noexce
     return t;
 }
 
-// D-06: the detector listens at the band frequency, or at its own when it does not follow.
+// The detector listens at the band frequency, or at its own when it does not follow.
 double detectorFreqFor (const BandParams& p) noexcept
 {
     return p.detectorFollowsBand ? p.freqHz : p.detectorFreqHz;
@@ -63,16 +63,16 @@ void Band::setParams (const BandParams& requested) noexcept
 {
     const BandParams p = sanitize (requested, params_);
     if (p == params_)
-        return; // D-18: nothing changed, so state and arithmetic stay exactly as they are
+        return; // Nothing changed, so state and arithmetic stay exactly as they are
 
-    // F3: only a band that was completely off is reset when it turns on.
+    // Only a band that was completely off is reset when it turns on.
     const bool becameEnabled = p.enabled && ! params_.enabled && mix_ == 0.0;
     const bool keyRouteChanged = p.externalKey != params_.externalKey;
     params_ = p;
     if (std::isinf (mixStep_))
-        mix_ = p.enabled ? 1.0 : 0.0; // no fade: a hard switch, as in Phase 3
+        mix_ = p.enabled ? 1.0 : 0.0; // no fade: a hard switch
 
-    // D-11: a redesign re-applies the static gain minus the current reduction.
+    // A redesign re-applies the static gain minus the current reduction.
     audio_.setup (p.type, sampleRate_, p.freqHz, p.q, fadedGainDb (ballistics_.value()));
     detector_.setFrequency (detectorFreqFor (p));
     detector_.setQ (p.q);
@@ -137,7 +137,7 @@ double Band::updateGain (const double* key, int numKey) noexcept
         const double down = mix_ - mixStep_;
         mix_ = down <= 1e-9 ? 0.0 : down;
     }
-    audio_.setGainDb (fadedGainDb (r)); // D-04, D-11: every sample
+    audio_.setGainDb (fadedGainDb (r)); // Every sample
     return r;
 }
 
@@ -148,7 +148,7 @@ double Band::processAudio (int channel, double x) noexcept
     return tick (audio_.coeffs(), audioState_[static_cast<std::size_t> (channel)], x);
 }
 
-// D-09: attack and release are time constants, floored at minBallisticCycles detector cycles.
+// Attack and release are time constants, floored at minBallisticCycles detector cycles.
 void Band::updateBallistics() noexcept
 {
     const double detHz = detector_.frequencyHz();

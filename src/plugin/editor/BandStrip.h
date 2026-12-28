@@ -7,7 +7,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 // One band's 13 controls, bound to the APVTS through attachments only. Reusable by the
-// Phase 6 editor.
+// interactive editor.
 class BandStrip : public juce::Component
 {
 public:

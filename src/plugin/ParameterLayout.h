@@ -9,7 +9,7 @@ namespace sdeq::params {
 
 inline constexpr int kNumBands = 4;
 
-// Global parameter IDs. These are frozen once plan 03's golden-layout test lands: hosts and
+// Global parameter IDs. These are frozen by the golden-file test: hosts and
 // saved sessions key on them (and on the versionHint, always 1).
 inline constexpr std::string_view kBypass { "bypass" };
 inline constexpr std::string_view kOutputGain { "output_gain" };

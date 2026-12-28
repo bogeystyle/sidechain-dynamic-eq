@@ -7,11 +7,11 @@
 
 namespace sdeq::dsp {
 
-// What an external-keyed band does when no key is supplied (D-13).
+// What an external-keyed band does when no key is supplied.
 // UseInternal keys it from the main input; NoReduction feeds it silence.
 enum class NoKeyPolicy { UseInternal, NoReduction };
 
-// Four dynamic EQ bands in series, index order 0..3 (D-12). Audio stays in double between
+// Four dynamic EQ bands in series, index order 0..3. Audio stays in double between
 // bands; only the buffer I/O is float. The internal key is the main frame read before any
 // band touches it. A disabled band is skipped entirely. One per-sample loop and no scratch
 // buffers, so any split of a signal into blocks gives bit-identical output.
@@ -32,7 +32,7 @@ public:
     void reset() noexcept;
 
     // Band enable/disable fade in ms (default 0 = hard switch). snapEnableFades() jumps every
-    // band's fade to its target (the plugin calls it on the first control tick, F4).
+    // band's fade to its target (the plugin calls it on the first control tick).
     void setEnableFadeMs (double ms) noexcept;
     void snapEnableFades() noexcept;
 
