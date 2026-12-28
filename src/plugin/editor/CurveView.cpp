@@ -34,9 +34,9 @@ CurveView::CurveView (juce::AudioProcessorValueTreeState& apvts, std::function<d
 
 CurveView::~CurveView() = default;
 
-std::array<float, 20> CurveView::snapshot() const noexcept
+std::array<float, 21> CurveView::snapshot() const noexcept
 {
-    std::array<float, 20> s {};
+    std::array<float, 21> s {};
     std::size_t i = 0;
     for (const auto& r : raw_)
     {
@@ -46,6 +46,7 @@ std::array<float, 20> CurveView::snapshot() const noexcept
         s[i++] = r.q->load();
         s[i++] = r.gain->load();
     }
+    s[i] = sampleRate_ ? static_cast<float> (sampleRate_()) : 0.0f;  // the curve depends on it too
     return s;
 }
 
@@ -146,7 +147,7 @@ void CurveView::paint (juce::Graphics& g)
         if (! bands[b].on)
             continue;
         const double hz = std::clamp (bands[b].freqHz, kFrequencyScale.lo, kFrequencyScale.hi);
-        const double db = std::clamp (bands[b].gainDb, -kRangeDb, kRangeDb);
+        const double db = std::clamp (sdeq::markerDb (bands[b]), -kRangeDb, kRangeDb);
         g.setColour (colours[b]);
         g.fillEllipse (xOf (hz) - 5.0f, yOf (db) - 5.0f, 10.0f, 10.0f);
     }

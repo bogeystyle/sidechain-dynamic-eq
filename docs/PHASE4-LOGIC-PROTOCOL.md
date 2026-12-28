@@ -11,8 +11,8 @@ Quit Logic first. In Terminal, from the project folder:
 2. Open a log window and leave it running:
    `/usr/bin/log stream --predicate 'eventMessage CONTAINS "SDEQ"' --level info`
    (`/usr/bin/` matters: plain `log` is a different command in zsh.)
-3. Open Logic. The plugin is Audio Units > Charlie > Sidechain Dynamic EQ. It shows plain sliders;
-   the real interface comes in a later phase. The program name shows the build number.
+3. Open Logic. The plugin is Audio Units > Charlie > Sidechain Dynamic EQ. The program name
+   shows the build number.
 
 Every band is off by default, so a new instance changes nothing.
 

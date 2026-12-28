@@ -32,12 +32,12 @@ private:
         std::atomic<float>* gain = nullptr;
     };
 
-    std::array<float, 20> snapshot() const noexcept;
+    std::array<float, 21> snapshot() const noexcept;
     std::array<sdeq::CurveBand, 4> currentBands() const noexcept;
     void timerCallback() override;
 
     std::array<BandRaw, 4> raw_ {};
-    std::array<float, 20> last_ {};
+    std::array<float, 21> last_ {};
     std::function<double()> sampleRate_;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (CurveView)

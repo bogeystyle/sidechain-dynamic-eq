@@ -34,6 +34,13 @@ inline double combinedResponseDb (const std::array<CurveBand, 4>& bands, double 
     return total;
 }
 
+// Where a band's own curve passes its set frequency: full gain for a bell, half for a shelf (its corner).
+inline double markerDb (const CurveBand& b) noexcept
+{
+    const bool shelf = b.type == sdeq::dsp::FilterType::LowShelf || b.type == sdeq::dsp::FilterType::HighShelf;
+    return shelf ? 0.5 * b.gainDb : b.gainDb;
+}
+
 inline CurveBand toCurveBand (const BandParamValues& v) noexcept
 {
     const auto p = toBandParams (v);

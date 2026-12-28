@@ -13,6 +13,7 @@ pass() { echo "PASS $1"; }
 if [ "$#" -ge 1 ]; then
     DEST="$1"
 else
+    [ -f "$ROOT/build/au-bundle-path.txt" ] || fail bundle "no build found (run scripts/build-install.sh first)"
     BUNDLE="$(cat "$ROOT/build/au-bundle-path.txt")"
     DEST="$HOME/Library/Audio/Plug-Ins/Components/$(basename "$BUNDLE")"
 fi
@@ -22,6 +23,9 @@ if [ -z "${PLUGINVAL:-}" ]; then
     [ -f "$ROOT/tools/pluginval/pluginval_macOS.zip" ] || fail pluginval "tools/pluginval/pluginval_macOS.zip missing (see docs/PHASE4-DECISIONS.md)"
     (cd "$ROOT/tools/pluginval" && shasum -a 256 -c "$ROOT/scripts/pluginval.sha256" > /dev/null) \
         || fail checksum "tools/pluginval/pluginval_macOS.zip does not match scripts/pluginval.sha256"
+    # The zip is what the hash covers, but the extracted app is what runs: require it intact and signed by Tracktion.
+    codesign --verify --deep --strict -R='anchor apple generic and certificate leaf[subject.OU] = "YLB5W3GE5T"' \
+        "$ROOT/tools/pluginval/pluginval.app" 2>/dev/null || fail signature "pluginval.app is modified or not signed by Tracktion"
     PLUGINVAL="$ROOT/tools/pluginval/pluginval.app/Contents/MacOS/pluginval"
 fi
 [ -x "$PLUGINVAL" ] || fail pluginval "$PLUGINVAL is not executable"

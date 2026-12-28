@@ -2,6 +2,7 @@
 // Knob text for the editor: units and sensible rounding. JUCE-free and locale-independent
 // (classic "C" locale), so typed values parse the same on every system. Message thread only.
 
+#include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <iomanip>
@@ -54,7 +55,7 @@ inline std::string formatValue (Unit unit, double v)
 }
 
 // Reads a leading number (any locale), then an optional unit: "k"/"kHz" scales Hz by 1000,
-// "s" (not "ms") scales Ms by 1000. Anything unreadable gives NaN; the slider then keeps its value.
+// "s"/"sec" (not "ms") scales Ms by 1000. Anything unreadable gives NaN; the slider then keeps its value.
 inline double parseValue (Unit unit, std::string_view text)
 {
     std::string lower;
@@ -70,19 +71,27 @@ inline double parseValue (Unit unit, std::string_view text)
     while (n < lower.size() && (std::isdigit (static_cast<unsigned char> (lower[n])) || lower[n] == '.' || lower[n] == ','))
         ++n;
     std::string number = lower.substr (0, n);
-    for (char& c : number)
-        if (c == ',')
-            c = '.';  // a comma decimal typed on a European keyboard
+    const std::string rest = lower.substr (n);
+
+    // A comma groups thousands next to a decimal point, or in plain Hz before exactly three digits
+    // ("12,000"). Anywhere else it is a decimal comma ("-6,5", "2,5k").
+    const auto comma = number.rfind (',');
+    const bool grouped = comma != std::string::npos
+                         && (number.find ('.') != std::string::npos
+                             || (unit == Unit::Hz && rest.rfind ("k", 0) != 0 && number.size() - comma == 4));
+    if (grouped)
+        number.erase (std::remove (number.begin(), number.end(), ','), number.end());
+    else
+        std::replace (number.begin(), number.end(), ',', '.');
     std::istringstream is (number);
     is.imbue (std::locale::classic());
     double v = 0.0;
     if (number.empty() || ! (is >> v) || ! std::isfinite (v))
         return std::nan ("");
-    const std::string rest = lower.substr (n);
 
     if (unit == Unit::Hz && (rest.rfind ("k", 0) == 0))
         v *= 1000.0;
-    if (unit == Unit::Ms && rest == "s")
+    if (unit == Unit::Ms && rest.rfind ("s", 0) == 0)
         v *= 1000.0;
     return v;
 }

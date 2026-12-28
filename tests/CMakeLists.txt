@@ -40,7 +40,7 @@ foreach(plugin_test_target sdeq_plugin_tests sdeq_rt_tests)
         JUCE_USE_CURL=0
         JUCE_STANDALONE_APPLICATION=0
         "JucePlugin_Name=\"Sidechain Dynamic EQ\""
-        "JucePlugin_VersionString=\"${PROJECT_VERSION}\""
+        "JucePlugin_VersionString=\"test\""  # fixed, so a version bump does not rebuild JUCE for the tests
         SDEQ_SIDECHAIN_DEFAULT_ON=$<BOOL:${SDEQ_SIDECHAIN_DEFAULT_ON}>)
     target_link_libraries(${plugin_test_target} PRIVATE
         juce::juce_audio_utils

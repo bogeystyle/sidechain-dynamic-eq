@@ -65,5 +65,8 @@ Filled in from Charlie's run of `docs/PHASE4-LOGIC-PROTOCOL.md`.
 | Clicks on Logic's bypass (step 6) | Heard on 0.1.3; not heard on 0.1.5 (2026-12-27). **Unexplained, not fixed**: only logging and the editor changed in between. The plugin's own Bypass was on for about half of the 8 toggles in the clean test, so at least three toggles are real evidence. Reopen if it comes back. |
 | Final DYN-05 fallback decision | Keep `UseInternal` (D1). Logic already sends the track's own audio with no source, so both cases sound the same. |
 
+The editor also drew shelf markers at full gain, although a shelf passes through half its gain at the corner. That put
+the dot off the curve and was fixed on 2026-12-27.
+
 Shelves at high Q resonate around the corner frequency. This is the filter, not the drawing: a -12 dB low shelf at
 Q 6 spans about -25 to +13 dB, and at Q 18 about -35 to +23 dB. Charlie: "no big deal for now". Revisit in Phase 6.
