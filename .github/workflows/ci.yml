@@ -58,6 +58,19 @@ jobs:
           scripts/fetch-pluginval.sh
           scripts/validate-pluginval.sh
 
+      # Zipped with ditto first: the artifact upload alone would drop the executable bit.
+      - name: Package the validated plugin
+        run: |
+          NAME="$(basename "$(cat build/au-bundle-path.txt)")"
+          ditto -c -k --keepParent "$HOME/Library/Audio/Plug-Ins/Components/$NAME" "build/${NAME%.component}-$(cat VERSION).zip"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: SidechainDynamicEQ
+          path: build/SidechainDynamicEQ-*.zip
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Keep the validation logs if something failed
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
