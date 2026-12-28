@@ -51,6 +51,8 @@ void Band::prepare (double sampleRate) noexcept
     if (std::isfinite (sampleRate) && sampleRate > 0.0)
         sampleRate_ = sampleRate;
 
+    mix_ = params_.enabled ? 1.0 : 0.0;
+    updateMixStep();
     audio_.setup (params_.type, sampleRate_, params_.freqHz, params_.q, params_.gainDb);
     detector_.prepare (sampleRate_, detectorFreqFor (params_), params_.q, tuning_);
     updateBallistics();
@@ -63,12 +65,15 @@ void Band::setParams (const BandParams& requested) noexcept
     if (p == params_)
         return; // D-18: nothing changed, so state and arithmetic stay exactly as they are
 
-    const bool becameEnabled = p.enabled && ! params_.enabled;
+    // F3: only a band that was completely off is reset when it turns on.
+    const bool becameEnabled = p.enabled && ! params_.enabled && mix_ == 0.0;
     const bool keyRouteChanged = p.externalKey != params_.externalKey;
     params_ = p;
+    if (std::isinf (mixStep_))
+        mix_ = p.enabled ? 1.0 : 0.0; // no fade: a hard switch, as in Phase 3
 
     // D-11: a redesign re-applies the static gain minus the current reduction.
-    audio_.setup (p.type, sampleRate_, p.freqHz, p.q, p.gainDb - ballistics_.value());
+    audio_.setup (p.type, sampleRate_, p.freqHz, p.q, fadedGainDb (ballistics_.value()));
     detector_.setFrequency (detectorFreqFor (p));
     detector_.setQ (p.q);
     updateBallistics();
@@ -94,7 +99,26 @@ void Band::reset() noexcept
     audioState_.fill (SvfState {});
     detector_.reset();
     ballistics_.reset();
-    audio_.setGainDb (params_.gainDb);
+    audio_.setGainDb (mix_ * params_.gainDb);
+}
+
+void Band::updateMixStep() noexcept
+{
+    mixStep_ = fadeMs_ > 0.0 ? 1.0 / (fadeMs_ * 1e-3 * sampleRate_) : std::numeric_limits<double>::infinity();
+}
+
+void Band::setEnableFadeMs (double ms) noexcept
+{
+    fadeMs_ = std::isfinite (ms) ? std::clamp (ms, 0.0, 100.0) : 0.0;
+    updateMixStep();
+    if (std::isinf (mixStep_))
+        snapEnableFade();
+}
+
+void Band::snapEnableFade() noexcept
+{
+    mix_ = params_.enabled ? 1.0 : 0.0;
+    audio_.setGainDb (fadedGainDb (ballistics_.value()));
 }
 
 double Band::updateGain (const double* key, int numKey) noexcept
@@ -103,7 +127,17 @@ double Band::updateGain (const double* key, int numKey) noexcept
     // Qualified: inside Band, the plain name finds the reductionDb() accessor.
     const double target = sdeq::dsp::reductionDb (level, params_.thresholdDb, params_.ratio, kKneeDb, params_.maxCutDb);
     const double r = ballistics_.step (target);
-    audio_.setGainDb (params_.gainDb - r); // D-04, D-11: every sample
+    if (params_.enabled)
+    {
+        const double up = mix_ + mixStep_;
+        mix_ = up >= 1.0 - 1e-9 ? 1.0 : up;
+    }
+    else
+    {
+        const double down = mix_ - mixStep_;
+        mix_ = down <= 1e-9 ? 0.0 : down;
+    }
+    audio_.setGainDb (fadedGainDb (r)); // D-04, D-11: every sample
     return r;
 }
 

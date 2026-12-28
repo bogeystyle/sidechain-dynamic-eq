@@ -1,15 +1,32 @@
 #pragma once
 
+#include <array>
+#include <atomic>
+#include <memory>
+
 #include <juce_audio_processors/juce_audio_processors.h>
+
+#include "dsp/DynamicEqEngine.h"
+#include "plugin/KeyProbe.h"
+#include "plugin/ParameterLayout.h"
+#include "plugin/Smoothing.h"
 
 class SidechainEQAudioProcessor : public juce::AudioProcessor
 {
 public:
+    // Parameters are applied to the engine every kControlInterval samples, counted from
+    // prepareToPlay and carried across blocks, so the output does not depend on the host's block size.
+    static constexpr int kControlInterval = 16;
+
     SidechainEQAudioProcessor();
-    ~SidechainEQAudioProcessor() override = default;
+    ~SidechainEQAudioProcessor() override;
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override {}
+    // Clears engine state only. Parameter values and smoother targets survive (auval's
+    // parameter-retention check).
+    void reset() override;
+    juce::AudioProcessorParameter* getBypassParameter() const override { return bypassParameter_; }
     bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
 
@@ -28,11 +45,73 @@ public:
     const juce::String getProgramName (int index) override;
     void changeProgramName (int, const juce::String&) override {}
 
-    void getStateInformation (juce::MemoryBlock&) override {}
-    void setStateInformation (const void*, int) override {}
+    void getStateInformation (juce::MemoryBlock&) override;
+    void setStateInformation (const void*, int) override;
+
+    juce::AudioProcessorValueTreeState& getAPVTS() noexcept { return apvts_; }
+
+    // Starts logging what the host routes into the sidechain (message thread). Only the plugin
+    // entry point calls it, so offline tests run without a logger.
+    void startDiagnostics();
+    const sdeq::KeyProbe& keyProbe() const noexcept { return *keyProbe_; }
+    std::shared_ptr<const sdeq::KeyProbe> keyProbeHandle() const noexcept { return keyProbe_; }
 
 private:
-    juce::AudioParameterChoice* monitor = nullptr;
+    // The 13 raw parameter values of one band, cached in the constructor. The audio thread
+    // never looks parameters up by ID.
+    struct BandAtomics
+    {
+        std::atomic<float>* on = nullptr;
+        std::atomic<float>* type = nullptr;
+        std::atomic<float>* freq = nullptr;
+        std::atomic<float>* q = nullptr;
+        std::atomic<float>* gain = nullptr;
+        std::atomic<float>* thresh = nullptr;
+        std::atomic<float>* ratio = nullptr;
+        std::atomic<float>* maxCut = nullptr;
+        std::atomic<float>* attack = nullptr;
+        std::atomic<float>* release = nullptr;
+        std::atomic<float>* key = nullptr;
+        std::atomic<float>* detFollow = nullptr;
+        std::atomic<float>* detFreq = nullptr;
+    };
+
+    // The six smoothed fields of one band (freq and Q in the log domain). Attack, release, type,
+    // key, detector-follow and on/off are applied at the tick without smoothing.
+    struct BandSmoothers
+    {
+        sdeq::ControlSmoother freq, q, gain, thresh, ratio, maxCut;
+    };
+
+    // Reads every band's atomics, smooths them and hands the engine its new targets (audio thread,
+    // once per tick). snap = jump the smoothers to their targets (first tick after prepareToPlay).
+    void updateBandTargets (bool snap) noexcept;
+    // Output gain and bypass targets, read once per tick; snap = apply instantly (first tick).
+    void updateGlobalTargets (bool snap) noexcept;
+
+    juce::AudioProcessorValueTreeState apvts_;
+    std::atomic<float>* monitorParam_ = nullptr;
+    std::atomic<float>* outputGainParam_ = nullptr;
+    std::atomic<float>* bypassParam_ = nullptr;
+    std::array<BandAtomics, sdeq::params::kNumBands> bandAtomics_ {};
+
+    sdeq::dsp::DynamicEqEngine engine_;
+    int tickPhase_ = 0;  // samples since prepareToPlay, modulo kControlInterval
+    std::array<BandSmoothers, sdeq::params::kNumBands> bandSmoothers_ {};
+    // Set in prepareToPlay: the first control tick applies every value instantly (first-block
+    // rule F4) instead of ramping from defaults.
+    bool snapOnNextTick_ = true;
+
+    juce::AudioParameterBool* bypassParameter_ = nullptr;
+    sdeq::ControlSmoother outputGainSmoother_;  // linear gain, stepped per sample
+    double bypassMix_ = 0.0;                    // 0 = wet, 1 = dry (exact copy)
+    double bypassTarget_ = 0.0;
+    double bypassRamp_ = 1.0;                   // per-sample change, 10 ms end to end
+    // Untouched copy of the dry input for one chunk (chunks never exceed kControlInterval).
+    std::array<std::array<float, kControlInterval>, sdeq::dsp::DynamicEqEngine::kMaxChannels> dry_ {};
+
+    std::shared_ptr<sdeq::KeyProbe> keyProbe_ { std::make_shared<sdeq::KeyProbe>() };  // allocated at construction, never on the audio thread
+    std::unique_ptr<sdeq::KeyProbeLogger> probeLogger_;  // shares keyProbe_; may outlive the processor (see destructor)
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SidechainEQAudioProcessor)
 };

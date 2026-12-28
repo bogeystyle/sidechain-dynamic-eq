@@ -1,0 +1,98 @@
+#include "plugin/editor/PluginEditor.h"
+
+#include "plugin/ParameterLayout.h"
+#include "plugin/editor/SliderText.h"
+
+namespace ids = sdeq::params;
+
+namespace {
+constexpr int kWidth = 960;
+constexpr int kHeight = 600;
+constexpr int kTopRowHeight = 44;
+constexpr int kCurveHeight = 180;
+} // namespace
+
+SidechainEQEditor::SidechainEQEditor (SidechainEQAudioProcessor& p)
+    : juce::AudioProcessorEditor (&p),
+      curve_ (p.getAPVTS(), [&p] { return p.getSampleRate(); })
+{
+    setLookAndFeel (&lookAndFeel_);
+
+    auto& apvts = p.getAPVTS();
+    const auto bypassId = ids::toJuceString (ids::kBypass);
+    const auto gainId = ids::toJuceString (ids::kOutputGain);
+    const auto monitorId = ids::toJuceString (ids::kMonitor);
+
+    bypassButton_.setButtonText ("Bypass");
+    bypassButton_.setComponentID (bypassId);
+    addAndMakeVisible (bypassButton_);
+    bypassAttachment_ = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (apvts, bypassId, bypassButton_);
+
+    outputGainLabel_.setText ("Output Gain", juce::dontSendNotification);
+    addAndMakeVisible (outputGainLabel_);
+    outputGainSlider_.setComponentID (gainId);
+    outputGainSlider_.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
+    outputGainSlider_.setTextBoxStyle (juce::Slider::TextBoxRight, false, 80, 20);
+    addAndMakeVisible (outputGainSlider_);
+    outputGainAttachment_ = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (apvts, gainId, outputGainSlider_);
+    sdeq::ui::setUnitText (outputGainSlider_, sdeq::ui::Unit::Db);
+
+    monitorLabel_.setText ("Monitor", juce::dontSendNotification);
+    addAndMakeVisible (monitorLabel_);
+    monitorCombo_.setComponentID (monitorId);
+    if (auto* choice = dynamic_cast<juce::AudioParameterChoice*> (apvts.getParameter (monitorId)))
+        monitorCombo_.addItemList (choice->choices, 1);
+    addAndMakeVisible (monitorCombo_);
+    monitorAttachment_ = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (apvts, monitorId, monitorCombo_);
+
+    addAndMakeVisible (curve_);
+    for (int b = 0; b < ids::kNumBands; ++b)
+    {
+        strips_[static_cast<std::size_t> (b)] = std::make_unique<BandStrip> (apvts, b);
+        addAndMakeVisible (*strips_[static_cast<std::size_t> (b)]);
+    }
+
+    setResizable (false, false);
+    setSize (kWidth, kHeight);
+}
+
+SidechainEQEditor::~SidechainEQEditor()
+{
+    setLookAndFeel (nullptr);
+}
+
+juce::StringArray SidechainEQEditor::attachedParameterIds() const
+{
+    juce::StringArray all;
+    all.add (ids::toJuceString (ids::kBypass));
+    all.add (ids::toJuceString (ids::kOutputGain));
+    all.add (ids::toJuceString (ids::kMonitor));
+    for (const auto& strip : strips_)
+        all.addArray (strip->attachedParameterIds());
+    return all;
+}
+
+void SidechainEQEditor::paint (juce::Graphics& g)
+{
+    g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
+}
+
+void SidechainEQEditor::resized()
+{
+    auto area = getLocalBounds().reduced (8);
+    auto top = area.removeFromTop (kTopRowHeight);
+    bypassButton_.setBounds (top.removeFromLeft (100));
+    outputGainLabel_.setBounds (top.removeFromLeft (90));
+    outputGainSlider_.setBounds (top.removeFromLeft (170));
+    top.removeFromLeft (20);
+    monitorLabel_.setBounds (top.removeFromLeft (60));
+    monitorCombo_.setBounds (top.removeFromLeft (160).withTrimmedTop (8).withTrimmedBottom (8));
+
+    area.removeFromTop (4);
+    curve_.setBounds (area.removeFromTop (kCurveHeight));
+    area.removeFromTop (6);
+
+    const int stripW = area.getWidth() / ids::kNumBands;
+    for (auto& strip : strips_)
+        strip->setBounds (area.removeFromLeft (stripW));
+}

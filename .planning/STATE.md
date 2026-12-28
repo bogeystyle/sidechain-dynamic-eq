@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 4
-current_phase_name: Plugin Integration & First Logic Test
+current_phase: 5
+current_phase_name: Monitoring & Audio-to-UI Bus
 status: planning
-stopped_at: Phase 3 complete, ready to plan Phase 4
-last_updated: "2026-11-24T10:09:41.016Z"
-last_activity: 2026-11-24
-last_activity_desc: Phase 3 complete, transitioned to Phase 4
-state_head: 2c0818f995eed05042d78e502571b6cc41df7091
+stopped_at: Phase 4 complete, ready to plan Phase 5
+last_updated: "2026-12-28T00:50:22.241Z"
+last_activity: 2026-12-27
+last_activity_desc: Phase 4 complete, transitioned to Phase 5
+state_head: dfcc70570e13c4120694b2ff7c167799e1e229f3
 progress:
   total_phases: 8
-  completed_phases: 3
-  total_plans: 12
-  completed_plans: 12
-  percent: 38
+  completed_phases: 4
+  total_plans: 19
+  completed_plans: 19
+  percent: 50
 ---
 
 # Project State
@@ -23,16 +23,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-24)
 
 **Core value:** A band's gain cut is driven by the sidechain track's energy in that band's frequency range, and it works reliably in Logic Pro with the Side Chain menu.
-**Current focus:** Phase 4 — Plugin Integration & First Logic Test
+**Current focus:** Phase 04 — Plugin Integration & First Logic Test
 
 ## Current Position
 
-Phase: 4 — Plugin Integration & First Logic Test
+Phase: 5 — Monitoring & Audio-to-UI Bus
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-11-24 — Phase 3 complete, transitioned to Phase 4
+Last activity: 2026-12-27 — Phase 4 complete, transitioned to Phase 5
 
-Progress: [████░░░░░░] 38%
+Progress: [█████░░░░░] 50%
 
 ## Performance Metrics
 
@@ -67,6 +67,7 @@ Recent decisions affecting current work:
 - [Phase 3]: D-20 max cut clamps before smoothing (≤ ~0.12 dB under-reach); D-21 asymmetric attack/release timing is ≤0.24% rate-dependent; both are consequences of the detector's designed ripple
 - [Phase 3]: Linking sdeq_dsp into the plugin target (IN-02) moves to Phase 4 plan 1; Phase 3 review info items IN-01..IN-04 are deferred to Phase 4 (03-REVIEW-DISPOSITION.md)
 - [Phase 3]: From Phase 3 on, each phase is a draft PR on GitHub (PR #1 = Phase 3); merging needs Charlie's OK
+- [Phase 4]: Charlie froze the 55-parameter table (tests/golden/params.golden) after an exact-tenth dB snap fix; choice lists are final; execution stays under 1M tokens (04-06 and 04-07 run inline)
 
 ### Pending Todos
 
@@ -75,10 +76,14 @@ None yet.
 ### Blockers/Concerns
 
 - In-Logic checks are manual (Charlie, or computer-use with permission)
-- [Phase 3] For Charlie to judge by ear in Phase 4: detector Q = band Q, attack/release as time constants, fixed 6 dB knee, the 1/f_det attack floor (~31 ms effective at 60 Hz), and the detector ripple trade-off (DetectorTuning.integrationCycles)
+- [Phase 4] Charlie to judge on good headphones: the ducking itself, detector Q = band Q, attack/release feel, the fixed 6 dB knee, and the ~31 ms attack floor at 60 Hz
+- [Phase 4] Untested in Logic: mono tracks, bouncing with Side Chain = None, automation replay after an update
+- [Phase 4] Logic's bypass click: heard on 0.1.3, not on 0.1.5, cause unknown. Reopen if it returns
+- [Phase 6] Shelves overshoot at high Q; decide whether to cap Q for shelves
+- [Phase 8] params.golden compares libm-derived values at 9 digits; check on the first CI runner
 
 ## Session Continuity
 
 Last session: 2026-11-24
-Stopped at: Phase 3 complete, ready to plan Phase 4
+Stopped at: Phase 4 complete, ready to plan Phase 5
 Resume file: None

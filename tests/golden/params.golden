@@ -1,0 +1,60 @@
+# FROZEN: never edit or reorder existing lines (saved Logic automation depends on them).
+# Choice lists are final: do not append or reorder choices. New parameters may only be
+# appended as new lines with versionHint 2 or higher.
+# reserved delta_listen versionHint 2 (Phase 5)
+# reserved det_listen versionHint 2 (Phase 5)
+bypass|Bypass|bool|2920836328|1|0|1|1|1|0|2|
+output_gain|Output Gain|float|3470156797|1|-24|24|0.100000001|1|0|2147483647|
+monitor|Monitor|choice|1236319578|1|0|2|1|1|0|3|Main;Sidechain;Main + Sidechain
+b1_on|Band 1 On|bool|92059663|1|0|1|1|1|0|2|
+b1_type|Band 1 Type|choice|2570153322|1|0|2|1|1|0|3|Bell;Low Shelf;High Shelf
+b1_freq|Band 1 Freq|float|2569729192|1|20|20000|0|0.229904547|100.000031|2147483647|
+b1_q|Band 1 Q|float|2969665|1|0.100000001|18|0|0.231809303|1|2147483647|
+b1_gain|Band 1 Gain|float|2569742767|1|-24|24|0.100000001|1|0|2147483647|
+b1_thresh|Band 1 Threshold|float|295510636|1|-80|0|0.100000001|1|-30|2147483647|
+b1_ratio|Band 1 Ratio|float|2362783707|1|1|100|0|0.198239863|3.99999976|2147483647|
+b1_maxcut|Band 1 Max Cut|float|88818830|1|0|24|0.100000001|1|6|2147483647|
+b1_attack|Band 1 Attack|float|4057661560|1|0|500|0|0.215338275|10|2147483647|
+b1_release|Band 1 Release|float|2999409623|1|5|5000|0|0.195834219|150|2147483647|
+b1_key|Band 1 Key|choice|2853845551|1|0|1|1|1|0|2|Internal;External
+b1_detfollow|Band 1 Detector Follows Band|bool|2890573140|1|0|1|1|1|1|2|
+b1_detfreq|Band 1 Detector Freq|float|3466693851|1|20|20000|0|0.229904547|999.999939|2147483647|
+b2_on|Band 2 On|bool|92089454|1|0|1|1|1|0|2|
+b2_type|Band 2 Type|choice|2598782473|1|0|2|1|1|0|3|Bell;Low Shelf;High Shelf
+b2_freq|Band 2 Freq|float|2598358343|1|20|20000|0|0.229904547|400|2147483647|
+b2_q|Band 2 Q|float|2970626|1|0.100000001|18|0|0.231809303|1|2147483647|
+b2_gain|Band 2 Gain|float|2598371918|1|-24|24|0.100000001|1|0|2147483647|
+b2_thresh|Band 2 Threshold|float|2038320971|1|-80|0|0.100000001|1|-30|2147483647|
+b2_ratio|Band 2 Ratio|float|3250287388|1|1|100|0|0.198239863|3.99999976|2147483647|
+b2_maxcut|Band 2 Max Cut|float|1831629165|1|0|24|0.100000001|1|6|2147483647|
+b2_attack|Band 2 Attack|float|1505504599|1|0|500|0|0.215338275|10|2147483647|
+b2_release|Band 2 Release|float|1191955160|1|5|5000|0|0.195834219|150|2147483647|
+b2_key|Band 2 Key|choice|2854769072|1|0|1|1|1|0|2|Internal;External
+b2_detfollow|Band 2 Detector Follows Band|bool|1093621781|1|0|1|1|1|1|2|
+b2_detfreq|Band 2 Detector Freq|float|1659239388|1|20|20000|0|0.229904547|999.999939|2147483647|
+b3_on|Band 3 On|bool|92119245|1|0|1|1|1|0|2|
+b3_type|Band 3 Type|choice|2627411624|1|0|2|1|1|0|3|Bell;Low Shelf;High Shelf
+b3_freq|Band 3 Freq|float|2626987494|1|20|20000|0|0.229904547|2500|2147483647|
+b3_q|Band 3 Q|float|2971587|1|0.100000001|18|0|0.231809303|1|2147483647|
+b3_gain|Band 3 Gain|float|2627001069|1|-24|24|0.100000001|1|0|2147483647|
+b3_thresh|Band 3 Threshold|float|3781131306|1|-80|0|0.100000001|1|-30|2147483647|
+b3_ratio|Band 3 Ratio|float|4137791069|1|1|100|0|0.198239863|3.99999976|2147483647|
+b3_maxcut|Band 3 Max Cut|float|3574439500|1|0|24|0.100000001|1|6|2147483647|
+b3_attack|Band 3 Attack|float|3248314934|1|0|500|0|0.215338275|10|2147483647|
+b3_release|Band 3 Release|float|3679467993|1|5|5000|0|0.195834219|150|2147483647|
+b3_key|Band 3 Key|choice|2855692593|1|0|1|1|1|0|2|Internal;External
+b3_detfollow|Band 3 Detector Follows Band|bool|3591637718|1|0|1|1|1|1|2|
+b3_detfreq|Band 3 Detector Freq|float|4146752221|1|20|20000|0|0.229904547|999.999939|2147483647|
+b4_on|Band 4 On|bool|92149036|1|0|1|1|1|0|2|
+b4_type|Band 4 Type|choice|2656040775|1|0|2|1|1|0|3|Bell;Low Shelf;High Shelf
+b4_freq|Band 4 Freq|float|2655616645|1|20|20000|0|0.229904547|7999.99951|2147483647|
+b4_q|Band 4 Q|float|2972548|1|0.100000001|18|0|0.231809303|1|2147483647|
+b4_gain|Band 4 Gain|float|2655630220|1|-24|24|0.100000001|1|0|2147483647|
+b4_thresh|Band 4 Threshold|float|1228974345|1|-80|0|0.100000001|1|-30|2147483647|
+b4_ratio|Band 4 Ratio|float|730327454|1|1|100|0|0.198239863|3.99999976|2147483647|
+b4_maxcut|Band 4 Max Cut|float|1022282539|1|0|24|0.100000001|1|6|2147483647|
+b4_attack|Band 4 Attack|float|696157973|1|0|500|0|0.215338275|10|2147483647|
+b4_release|Band 4 Release|float|1872013530|1|5|5000|0|0.195834219|150|2147483647|
+b4_key|Band 4 Key|choice|2856616114|1|0|1|1|1|0|2|Internal;External
+b4_detfollow|Band 4 Detector Follows Band|bool|1794686359|1|0|1|1|1|1|2|
+b4_detfreq|Band 4 Detector Freq|float|2339297758|1|20|20000|0|0.229904547|999.999939|2147483647|

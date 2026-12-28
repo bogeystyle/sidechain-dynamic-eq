@@ -42,7 +42,17 @@ juce_add_plugin(SidechainEQ
     NEEDS_WEB_BROWSER FALSE
     NEEDS_CURL FALSE)
 
-target_sources(SidechainEQ PRIVATE src/plugin/PluginProcessor.cpp)
+# The plugin's own sources, also built by the processor tests (tests/CMakeLists.txt).
+set(SDEQ_PLUGIN_SOURCES
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/PluginProcessor.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/ParameterLayout.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/PluginState.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/KeyProbe.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/editor/BandStrip.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/editor/CurveView.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/editor/PluginEditor.cpp)
+
+target_sources(SidechainEQ PRIVATE ${SDEQ_PLUGIN_SOURCES})
 target_include_directories(SidechainEQ PRIVATE src)
 target_compile_definitions(SidechainEQ PUBLIC
     JUCE_WEB_BROWSER=0
@@ -50,6 +60,7 @@ target_compile_definitions(SidechainEQ PUBLIC
     SDEQ_SIDECHAIN_DEFAULT_ON=$<BOOL:${SDEQ_SIDECHAIN_DEFAULT_ON}>)
 target_link_libraries(SidechainEQ
     PRIVATE juce::juce_audio_utils
+            sdeq_dsp
     PUBLIC juce::juce_recommended_config_flags
            juce::juce_recommended_lto_flags
            juce::juce_recommended_warning_flags)

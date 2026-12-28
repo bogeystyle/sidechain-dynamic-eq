@@ -7,3 +7,6 @@ Testing/
 # macOS and plugin artefacts
 .DS_Store
 *.component
+
+# Downloaded tools (never committed)
+tools/

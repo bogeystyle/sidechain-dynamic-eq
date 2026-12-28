@@ -24,7 +24,7 @@ Every phase ends at a natural testing point:
 - [x] **Phase 1: Toolchain & Logic Spike** - Pass-through AU with a sidechain bus, built without Xcode, signed, passing auval, and routing a track in Logic's Side Chain menu (go/no-go) (completed 2026-11-19)
 - [x] **Phase 2: Filter Core** - JUCE-free bell/shelf filters, proven correct and click-free under modulation by offline tests (completed 2026-11-23)
 - [x] **Phase 3: Dynamics Engine** - Band-filtered detector, gain computer, ballistics and 4-band engine with internal/external keying, all tested offline (completed 2026-11-24)
-- [ ] **Phase 4: Plugin Integration & First Logic Test** - Engine running in the AU with parameters, state, fallbacks; audible sidechain ducking in Logic (core value gate)
+- [x] **Phase 4: Plugin Integration & First Logic Test** - Engine running in the AU with parameters, state, fallbacks; audible sidechain ducking in Logic (core value gate) (completed 2026-12-27)
 - [ ] **Phase 5: Monitoring & Audio-to-UI Bus** - Detector listen, delta listen, and the lock-free data path the UI will read
 - [ ] **Phase 6: Custom UI — Curve & Meters** - Draggable EQ curve with live gain reduction, key-level meters, sidechain indicator
 - [ ] **Phase 7: Spectrum Analyzer** - Main + sidechain spectrum overlay showing masking, within a measured CPU budget
@@ -132,7 +132,7 @@ Plans:
 
 ### Phase 4: Plugin Integration & First Logic Test
 
-**Goal**: Run the engine inside the AU with a parameter layout, smoothing, state, bypass and output gain. Handle robust sidechain fallbacks. Use JUCE's generic editor. This phase is the first end-to-end test of the core value in Logic.
+**Goal**: Run the engine inside the AU with a parameter layout, smoothing, state, bypass and output gain. Handle robust sidechain fallbacks. Ships with a simple custom editor (Charlie's request; the interactive UI stays Phase 6). This phase is the first end-to-end test of the core value in Logic.
 **Depends on**: Phase 1, Phase 3
 **Requirements**: HOST-07, DYN-05, CTRL-01, CTRL-02, CTRL-03, CTRL-04, QUAL-02, QUAL-03
 **Success Criteria** (what must be TRUE):
@@ -145,7 +145,30 @@ Plans:
   4. Saving and reopening the Logic project restores every setting. A golden test fails if any parameter ID ever changes.
   5. What Logic sends when no sidechain source is selected is recorded, and the fallback behavior is decided and tested.
 
-**Plans**: TBD
+**Plans**: 7/7 plans complete
+
+Plans:
+**Wave 1**
+- [x] 04-01-PLAN.md — Tracer: 55-param layout drives the engine in processBlock; sdeq_plugin_tests + makeOracleEngine helper; IN-02 link; auval
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 04-02-PLAN.md — ParamMap unit tests, IN-01/IN-04 engine tidy, HOST-07 latency/tail + all-bands-off transparency
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 04-03-PLAN.md — Charlie's freeze decision, golden param file (CTRL-01), state save/restore (CTRL-02)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [x] 04-04-PLAN.md — Control-rate smoothing, bypass crossfade + output gain, no-alloc proof (CTRL-03/04)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [x] 04-05-PLAN.md — Band enable fade + first-block rule F4, IN-03 key-presence, layout matrix + no-key fallback (DYN-05, QUAL-02)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [x] 04-06-PLAN.md — Key probe diagnostics, Logic protocol and decisions docs
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [x] 04-07-PLAN.md — pluginval (approval gate) + full gate (QUAL-03), Charlie's Logic run
+
 **Research flag**: Light. Logic's no-source sidechain behavior and its bypass semantics.
 
 ### Phase 5: Monitoring & Audio-to-UI Bus
@@ -225,7 +248,7 @@ Also build the lock-free audio-to-UI transport (sample FIFOs plus gain-reduction
 | 1. Toolchain & Logic Spike | 3/3 | Complete    | 2026-11-19 |
 | 2. Filter Core | 4/4 | Complete    | 2026-11-23 |
 | 3. Dynamics Engine | 5/5 | Complete    | 2026-11-24 |
-| 4. Plugin Integration & First Logic Test | 0/TBD | Not started | - |
+| 4. Plugin Integration & First Logic Test | 7/7 | Complete    | 2026-12-27 |
 | 5. Monitoring & Audio-to-UI Bus | 0/TBD | Not started | - |
 | 6. Custom UI — Curve & Meters | 0/TBD | Not started | - |
 | 7. Spectrum Analyzer | 0/TBD | Not started | - |

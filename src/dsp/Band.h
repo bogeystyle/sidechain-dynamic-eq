@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <limits>
 
 #include "dsp/Ballistics.h"
 #include "dsp/GainComputer.h"
@@ -47,6 +48,13 @@ public:
     void setTuning (const DetectorTuning& tuning) noexcept;
     void reset() noexcept;
 
+    // Opt-in enable/disable fade (default 0 = hard switch, exact Phase 3 behavior). While fading
+    // out, the band keeps running; it is skipped only once active() is false (F1, F3).
+    void setEnableFadeMs (double ms) noexcept;
+    // F4: jumps the fade to its target (fully on or fully off) without a ramp.
+    void snapEnableFade() noexcept;
+    bool active() const noexcept { return params_.enabled || mix_ > 0.0; }
+
     // One key frame (numKey channels, clamped to [0, kMaxKeyChannels]) in, current reduction
     // in dB out (>= 0). Also sets the audio gain to staticGainDb - reduction.
     double updateGain (const double* key, int numKey) noexcept;
@@ -70,6 +78,12 @@ private:
     Ballistics ballistics_;
     SvfDesign audio_;
     std::array<SvfState, kMaxAudioChannels> audioState_ {};
+    double mix_ { 0.0 };     // 0..1 enable fade; scales the audio gain (staticGain - reduction)
+    double fadeMs_ { 0.0 };
+    double mixStep_ { std::numeric_limits<double>::infinity() };
+
+    void updateMixStep() noexcept;
+    double fadedGainDb (double reduction) const noexcept { return mix_ * (params_.gainDb - reduction); }
 
     void updateBallistics() noexcept;
 };

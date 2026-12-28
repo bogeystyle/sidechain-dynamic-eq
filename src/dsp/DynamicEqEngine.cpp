@@ -4,7 +4,6 @@ namespace sdeq::dsp {
 
 void DynamicEqEngine::prepare (double sampleRate) noexcept
 {
-    sampleRate_ = sampleRate;
     for (Band& b : bands_)
         b.prepare (sampleRate);
 }
@@ -20,6 +19,18 @@ void DynamicEqEngine::setDetectorTuning (const DetectorTuning& tuning) noexcept
 {
     for (Band& b : bands_)
         b.setTuning (tuning);
+}
+
+void DynamicEqEngine::setEnableFadeMs (double ms) noexcept
+{
+    for (Band& b : bands_)
+        b.setEnableFadeMs (ms);
+}
+
+void DynamicEqEngine::snapEnableFades() noexcept
+{
+    for (Band& b : bands_)
+        b.snapEnableFade();
 }
 
 void DynamicEqEngine::reset() noexcept
@@ -69,7 +80,7 @@ void DynamicEqEngine::process (float* const* main, int numMain, const float* con
             Band& band = bands_[static_cast<std::size_t> (b)];
             const bool haveTrace = grTrace != nullptr && grTrace[b] != nullptr;
 
-            if (! band.params().enabled)
+            if (! band.active())
             {
                 if (haveTrace)
                     grTrace[b][i] = 0.0f;
