@@ -15,15 +15,15 @@ A band's gain cut is driven by the sidechain track's energy **in that band's fre
 - ✓ The detector for each band hears only that band's frequency range (band-filtered detector) — Phase 3 (offline tests; in-Logic check is Phase 4)
 - ✓ Automated DSP tests (offline, no DAW) for filters, detector, and gain computer — Phases 2–3 (115 ctest cases)
 
+- ✓ Builds as an AUv2 effect and loads in Logic Pro 11 on Apple Silicon — Phases 1, 4
+- ✓ Logic's Side Chain menu routes another track into the plugin — Phases 1, 4
+- ✓ Four dynamic EQ bands (bell, low/high shelf), each keyed internally or by the sidechain — Phase 4 (heard on computer speakers; good headphones still to do)
+- ✓ Passes `auval`, and pluginval at strictness 5 — Phase 4
+
 ### Active
 
-- [ ] Plugin builds as an Audio Unit (AUv2 effect) and loads in Logic Pro 11 on Apple Silicon
-- [ ] Logic's Side Chain menu appears and routes another track into the plugin
-- [ ] 2–4 independent dynamic EQ bands (bell, plus low/high shelf), each with frequency, Q/width, threshold, ratio or max cut, attack, release
-- [ ] Each band chooses its detector source: internal (own input) or external (sidechain)
 - [ ] Custom UI with an EQ curve display showing bands and live gain reduction
 - [ ] Live spectrum analyzer showing main and sidechain signals so masking is visible
-- [ ] Passes `auval` validation
 - [ ] Portfolio-ready repo: README with screenshots/audio demo, build instructions, CI build
 
 ### Out of Scope
@@ -63,6 +63,9 @@ A band's gain cut is driven by the sidechain track's energy **in that band's fre
 | Detector: band-pass (Q = band Q) into a short mean-square (0.5 cycles of f_det); attack/release smoothing in dB after a fixed 6 dB soft-knee gain computer | Fast, accurate in-band detection; timing is defined as time constants | ✓ Good (Phase 3): 60 Hz key THD −47.8 dB worst; times within 6% of settings. Charlie judges the feel by ear in Phase 4 |
 | Max cut clamps the reduction before smoothing (D-20) | Avoids release wind-up | ✓ Accepted: under-reaches max cut by ≤ ~0.12 dB, never over-cuts |
 | Per-sample engine loop with no block-rate logic | Bit-identical output at any host block size | ✓ Good (Phase 3): identical at 1–4096 samples and random splits |
+| 55 parameters frozen by a golden file; choice lists final | Saved Logic automation depends on IDs and ranges | ✓ Charlie's decision (Phase 4) |
+| No-sidechain fallback: use the track's own audio; a silent sidechain gives no reduction | Matches what Logic sends with Side Chain = None | ✓ Final (Phase 4) |
+| Simple custom editor in Phase 4 | Charlie couldn't test with 55 plain sliders | ✓ Phase 6 builds on it |
 
 ## Evolution
 
@@ -82,4 +85,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-24 after Phase 3*
+*Last updated: 2026-12-27 after Phase 4*

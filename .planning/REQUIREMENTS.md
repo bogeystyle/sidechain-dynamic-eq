@@ -13,7 +13,7 @@
 - [x] **HOST-04**: Logic's Side Chain menu appears in the plugin header and routes a chosen track into the plugin
 - [x] **HOST-05**: A one-command script resets Logic's AU cache and reinstalls the plugin
 - [x] **HOST-06**: Plugin accepts mono or stereo main bus and a disabled, mono, or stereo sidechain without failing to load
-- [ ] **HOST-07**: Plugin reports zero latency and zero tail time
+- [x] **HOST-07**: Plugin reports zero latency and zero tail time
 
 ### Filters (FILT)
 
@@ -28,17 +28,17 @@
 - [x] **DYN-02**: Each band's detector hears only a band-pass filtered copy of its key signal
 - [x] **DYN-03**: Each band's detector frequency defaults to the band frequency and can optionally be set independently
 - [x] **DYN-04**: Each band chooses its key source: internal (own input) or external (sidechain)
-- [ ] **DYN-05**: An external-keyed band falls back to internal (or no reduction — decided in Phase 3) when no sidechain is connected, never producing garbage or NaN
+- [x] **DYN-05**: An external-keyed band falls back to internal (or no reduction — decided in Phase 3) when no sidechain is connected, never producing garbage or NaN
 - [x] **DYN-06**: A tone in the key signal inside a band's detector range causes gain reduction; a tone outside it does not
 - [x] **DYN-07**: Attack/release timing measured from a step input matches the set values within tolerance, with no audible pumping/distortion on low-frequency (60 Hz) keys
 - [x] **DYN-08**: Output is identical regardless of host block size (1 to 4096 samples) and is correct at 44.1/48/96 kHz
 
 ### Plugin Controls & State (CTRL)
 
-- [ ] **CTRL-01**: All parameters are automatable in Logic and use stable IDs that never change between versions
-- [ ] **CTRL-02**: Plugin state saves and restores with a Logic project
-- [ ] **CTRL-03**: Plugin has global bypass and output gain
-- [ ] **CTRL-04**: Parameter changes are smoothed and the audio thread does no allocation, locking, or logging
+- [x] **CTRL-01**: All parameters are automatable in Logic and use stable IDs that never change between versions
+- [x] **CTRL-02**: Plugin state saves and restores with a Logic project
+- [x] **CTRL-03**: Plugin has global bypass and output gain
+- [x] **CTRL-04**: Parameter changes are smoothed and the audio thread does no allocation, locking, or logging
 
 ### Monitoring (MON)
 
@@ -59,8 +59,8 @@
 ### Quality & Release (QUAL)
 
 - [x] **QUAL-01**: Offline Catch2 test suite covers DSP (filters, detector, gain computer, engine) and runs via `ctest` without a DAW
-- [ ] **QUAL-02**: Offline `processBlock` tests cover main + stereo/mono/disabled sidechain layouts
-- [ ] **QUAL-03**: pluginval (strictness ≥ 5) passes
+- [x] **QUAL-02**: Offline `processBlock` tests cover main + stereo/mono/disabled sidechain layouts
+- [x] **QUAL-03**: pluginval (strictness ≥ 5) passes
 - [ ] **QUAL-04**: GitHub Actions CI builds, runs tests and pluginval on macOS arm64, and uploads the built component
 - [ ] **QUAL-05**: README includes screenshots, before/after audio demo of both use cases, build/install instructions, and quarantine note
 - [ ] **QUAL-06**: Plugin also loads and works in GarageBand (second host check)
@@ -105,14 +105,14 @@
 | DYN-07 | Phase 3 | Complete |
 | DYN-08 | Phase 3 | Complete |
 | QUAL-01 | Phase 3 | Complete |
-| HOST-07 | Phase 4 | Pending |
-| DYN-05 | Phase 4 | Pending |
-| CTRL-01 | Phase 4 | Pending |
-| CTRL-02 | Phase 4 | Pending |
-| CTRL-03 | Phase 4 | Pending |
-| CTRL-04 | Phase 4 | Pending |
-| QUAL-02 | Phase 4 | Pending |
-| QUAL-03 | Phase 4 | Pending |
+| HOST-07 | Phase 4 | Complete |
+| DYN-05 | Phase 4 | Complete |
+| CTRL-01 | Phase 4 | Complete |
+| CTRL-02 | Phase 4 | Complete |
+| CTRL-03 | Phase 4 | Complete |
+| CTRL-04 | Phase 4 | Complete |
+| QUAL-02 | Phase 4 | Complete |
+| QUAL-03 | Phase 4 | Complete |
 | MON-01 | Phase 5 | Pending |
 | MON-02 | Phase 5 | Pending |
 | UI-01 | Phase 6 | Pending |

@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 04
-current_phase_name: Plugin Integration & First Logic Test
-status: executing
-stopped_at: Phase 3 complete, ready to plan Phase 4
-last_updated: "2026-11-25T14:03:35.391Z"
-last_activity: 2026-11-25
-last_activity_desc: Phase 04 execution started
-state_head: 784dbe1f57814f84522c6f6a6c5edb470c7da57f
+current_phase: 5
+current_phase_name: Monitoring & Audio-to-UI Bus
+status: planning
+stopped_at: Phase 4 complete, ready to plan Phase 5
+last_updated: "2026-12-28T00:50:22.241Z"
+last_activity: 2026-12-27
+last_activity_desc: Phase 4 complete, transitioned to Phase 5
+state_head: dfcc70570e13c4120694b2ff7c167799e1e229f3
 progress:
   total_phases: 8
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 19
-  completed_plans: 15
-  percent: 38
+  completed_plans: 19
+  percent: 50
 ---
 
 # Project State
@@ -27,12 +27,12 @@ See: .planning/PROJECT.md (updated 2026-11-24)
 
 ## Current Position
 
-Phase: 04 (Plugin Integration & First Logic Test) — EXECUTING
-Plan: 1 of 7
-Status: Executing Phase 04
-Last activity: 2026-11-25 — Phase 04 execution started
+Phase: 5 — Monitoring & Audio-to-UI Bus
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-27 — Phase 4 complete, transitioned to Phase 5
 
-Progress: [████░░░░░░] 38%
+Progress: [█████░░░░░] 50%
 
 ## Performance Metrics
 
@@ -76,10 +76,14 @@ None yet.
 ### Blockers/Concerns
 
 - In-Logic checks are manual (Charlie, or computer-use with permission)
-- [Phase 3] For Charlie to judge by ear in Phase 4: detector Q = band Q, attack/release as time constants, fixed 6 dB knee, the 1/f_det attack floor (~31 ms effective at 60 Hz), and the detector ripple trade-off (DetectorTuning.integrationCycles)
+- [Phase 4] Charlie to judge on good headphones: the ducking itself, detector Q = band Q, attack/release feel, the fixed 6 dB knee, and the ~31 ms attack floor at 60 Hz
+- [Phase 4] Untested in Logic: mono tracks, bouncing with Side Chain = None, automation replay after an update
+- [Phase 4] Logic's bypass click: heard on 0.1.3, not on 0.1.5, cause unknown. Reopen if it returns
+- [Phase 6] Shelves overshoot at high Q; decide whether to cap Q for shelves
+- [Phase 8] params.golden compares libm-derived values at 9 digits; check on the first CI runner
 
 ## Session Continuity
 
 Last session: 2026-11-24
-Stopped at: Phase 3 complete, ready to plan Phase 4
+Stopped at: Phase 4 complete, ready to plan Phase 5
 Resume file: None
