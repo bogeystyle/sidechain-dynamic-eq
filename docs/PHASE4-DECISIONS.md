@@ -55,9 +55,15 @@ Filled in from Charlie's run of `docs/PHASE4-LOGIC-PROTOCOL.md`.
 
 | Question | Finding |
 |---|---|
-| What Logic sends with Side Chain = None, stereo track (step 5.1) | pending |
-| The same, mono track (step 5.2) | pending |
-| The same, while bouncing (step 5.3) | pending |
-| What a silent sidechain track sends (step 5.4) | pending |
-| Logic's bypass button: does it keep calling the plugin, any click (step 6) | pending |
-| Final DYN-05 fallback decision | pending (default: keep `UseInternal`, D1) |
+| Side Chain = None, stereo track (step 5.1) | The key equals the track's own audio (`identicalToMain`, 2026-12-02), as in Phase 1. Charlie did not note which log line was which case, so this is read from the log. |
+| The same, mono track (step 5.2) | Not tested: every logged session was stereo (`mainCh=2`) |
+| The same, while bouncing (step 5.3) | Not identified in the log |
+| Silent sidechain (step 5.4) | `silent`, which gives no reduction (D2) |
+| Save and reopen (step 4) | Pass: `state-save` and `state-load` both `c34285fb`, `ok=1` |
+| Guitar/vocal, bass/kick, automation (steps 1-3) | Charlie: "Everything else I believe is working", on computer speakers. To be judged again on good headphones. |
+| Logic's bypass button (step 6) | Logic stops calling the plugin (gaps of 0.5 to 6.8 s) and calls Reset on both sides of the gap, so the engine restarts from a cleared state. |
+| Clicks on Logic's bypass (step 6) | Heard on 0.1.3; not heard on 0.1.5 (2026-12-27). **Unexplained, not fixed**: only logging and the editor changed in between. The plugin's own Bypass was on for about half of the 8 toggles in the clean test, so at least three toggles are real evidence. Reopen if it comes back. |
+| Final DYN-05 fallback decision | Keep `UseInternal` (D1). Logic already sends the track's own audio with no source, so both cases sound the same. |
+
+Shelves at high Q resonate around the corner frequency. This is the filter, not the drawing: a -12 dB low shelf at
+Q 6 spans about -25 to +13 dB, and at Q 18 about -35 to +23 dB. Charlie: "no big deal for now". Revisit in Phase 6.
