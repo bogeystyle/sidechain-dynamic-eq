@@ -156,7 +156,7 @@ TEST_CASE ("svf robust: block invariance", "[quick]")
     }
 }
 
-// WR-01 (Phase 2 review): a NaN/Inf input sample must not latch the state. A non-finite
+// A NaN/Inf input sample must not latch the state. A non-finite
 // input is treated as silence, so the output must equal a reference run where those samples
 // are 0, bit for bit.
 TEST_CASE ("svf robust: non-finite input sample is treated as silence", "[quick]")
@@ -191,7 +191,7 @@ TEST_CASE ("svf robust: non-finite input sample is treated as silence", "[quick]
     }
 }
 
-// WR-01: a state that is already non-finite (overflow or caller corruption) resets to zero
+// A state that is already non-finite (overflow or caller corruption) resets to zero
 // on the next sample instead of producing NaN forever.
 TEST_CASE ("svf robust: non-finite state resets", "[quick]")
 {
@@ -208,7 +208,7 @@ TEST_CASE ("svf robust: non-finite state resets", "[quick]")
         REQUIRE (std::isfinite (sdeq::dsp::tick (c, s, 0.5)));
 }
 
-// WR-02: the UI curve never receives NaN. Each coefficient field set to NaN in turn must give
+// The UI curve never receives NaN. Each coefficient field set to NaN in turn must give
 // a finite dB value; a NaN that reaches the magnitude gives the documented 0 dB.
 TEST_CASE ("svf robust: eq response is finite for non-finite coefficients", "[quick]")
 {

@@ -167,7 +167,7 @@ TEST_CASE ("dyn band static curve: steady reduction matches the oracle")
                 }
                 else
                 {
-                    // D-20: the cap clamps the target before the ballistics, so the mean can only
+                    // The cap clamps the target before the ballistics, so the mean can only
                     // fall short of the oracle, by at most the level-bias budget + ripple / pi.
                     ++adjacentPoints;
                     const double bound = tolDb + ripple / std::numbers::pi;

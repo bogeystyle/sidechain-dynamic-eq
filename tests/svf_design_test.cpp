@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-// FILT-01 at library level: the four designs, the parameter policy of SvfDesign, and the
+// The four designs, the parameter policy of SvfDesign, and the
 // edge cases around it (clamp adjacency, unity, empty input, setter order).
 
 using namespace sdeq::test;

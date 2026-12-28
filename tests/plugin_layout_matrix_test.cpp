@@ -1,4 +1,4 @@
-// QUAL-02: every layout a host can negotiate gives finite output that equals the engine driven
+// Every layout a host can negotiate gives finite output that equals the engine driven
 // directly, and unused buffer channels never leak.
 
 #include "plugin_test_helpers.h"

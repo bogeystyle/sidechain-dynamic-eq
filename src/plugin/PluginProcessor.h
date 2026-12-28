@@ -99,7 +99,7 @@ private:
     int tickPhase_ = 0;  // samples since prepareToPlay, modulo kControlInterval
     std::array<BandSmoothers, sdeq::params::kNumBands> bandSmoothers_ {};
     // Set in prepareToPlay: the first control tick applies every value instantly (first-block
-    // rule F4) instead of ramping from defaults.
+    // rule) instead of ramping from defaults.
     bool snapOnNextTick_ = true;
 
     juce::AudioParameterBool* bypassParameter_ = nullptr;

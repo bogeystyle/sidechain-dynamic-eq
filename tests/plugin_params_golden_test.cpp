@@ -1,4 +1,4 @@
-// Parameter contract tests (CTRL-01): the golden table, AU-ID literals and collisions, extreme
+// Parameter contract tests: the golden table, AU-ID literals and collisions, extreme
 // values and round-trip precision. Saved Logic automation depends on all of it.
 
 #include <catch2/catch_test_macros.hpp>

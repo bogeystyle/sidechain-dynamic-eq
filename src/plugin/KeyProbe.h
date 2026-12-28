@@ -9,7 +9,7 @@
 
 namespace sdeq {
 
-// What the host put on the sidechain bus in one block. Diagnostics only (D3): it never changes the sound.
+// What the host put on the sidechain bus in one block. Diagnostics only: it never changes the sound.
 enum class KeyState : int { Absent, Silent, IdenticalToMain, Distinct };
 
 const char* toString (KeyState state) noexcept;

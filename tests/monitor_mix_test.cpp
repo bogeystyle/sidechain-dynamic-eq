@@ -146,7 +146,7 @@ TEST_CASE ("monitor mix: zero samples changes nothing")
     CHECK (r == kR);
 }
 
-TEST_CASE ("monitor mix: non-finite key samples never reach the output (IN-01)")
+TEST_CASE ("monitor mix: non-finite key samples never reach the output")
 {
     const float nan = std::numeric_limits<float>::quiet_NaN();
     const float inf = std::numeric_limits<float>::infinity();

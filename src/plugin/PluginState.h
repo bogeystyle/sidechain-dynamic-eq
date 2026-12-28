@@ -2,7 +2,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
-// Plugin state helpers (CTRL-02). Message thread only: nothing here may run on the audio thread.
+// Plugin state helpers. Message thread only: nothing here may run on the audio thread.
 namespace sdeq::state {
 
 inline constexpr int kStateVersion = 1;

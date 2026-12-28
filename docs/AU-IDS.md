@@ -13,7 +13,6 @@ AU_MANUFACTURER=Chrl
 | BUNDLE_ID | com.chrl.sidechaindynamiceq |
 | Minimum macOS | 12.0 |
 | Frozen on | 2026-11-18 |
-| Approval | Charlie: "whatever you recommend" (plan 01-02 Task 1); the orchestrator recommended and selected the `defaults` option |
 
 **Changing any code breaks existing Logic projects. Never change these.**
 

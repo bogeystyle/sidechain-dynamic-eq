@@ -157,11 +157,11 @@ TEST_CASE ("plugin_keyprobe: the log line format")
     REQUIRE (std::string (sdeq::toString (KeyState::IdenticalToMain)) == "identicalToMain");
 }
 
-// WR-02: a crash cannot be forced deterministically (it needs the timer to fire inside the
+// A crash cannot be forced deterministically (it needs the timer to fire inside the
 // destructor), so this tests the contract that prevents it: destroying the processor off the
 // message thread keeps the probe alive for the logger until the logger is destroyed on the
 // message thread.
-TEST_CASE ("plugin_keyprobe: off-thread destruction defers the logger to the message thread (WR-02)")
+TEST_CASE ("plugin_keyprobe: off-thread destruction defers the logger to the message thread")
 {
     PluginFixture fx;
     std::unique_ptr<juce::AudioProcessor> proc (createPluginFilter());

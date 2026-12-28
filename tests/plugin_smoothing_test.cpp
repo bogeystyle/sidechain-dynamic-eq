@@ -118,7 +118,7 @@ TEST_CASE ("plugin_smoothing: settled processor output equals the engine bit for
     setLayout (proc, juce::AudioChannelSet::stereo(), juce::AudioChannelSet::disabled());
     prepareProcessor (proc, kFs, 480);
 
-    // Set after prepareToPlay, before the first block: applies instantly (first-block rule F4).
+    // Set after prepareToPlay, before the first block: applies instantly (the first-block rule).
     setParam (proc, ids::bandParamId (0, ids::kOn), 1.0f);
     setParam (proc, ids::bandParamId (0, ids::kFreq), 800.0f);
     setParam (proc, ids::bandParamId (0, ids::kGain), -8.0f);

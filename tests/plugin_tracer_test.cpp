@@ -152,7 +152,7 @@ TEST_CASE ("plugin_tracer: every output sample is finite", "[plugin_tracer]")
     CHECK (nonFinite == 0);
 }
 
-TEST_CASE ("plugin_tracer: a disabled key bus makes an external band key from the main signal (D1)",
+TEST_CASE ("plugin_tracer: a disabled key bus makes an external band key from the main signal",
            "[plugin_tracer]")
 {
     const auto run = runTracer (false);

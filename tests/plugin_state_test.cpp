@@ -1,4 +1,4 @@
-// CTRL-02: plugin state save/restore through the processor's get/setStateInformation.
+// Plugin state save/restore through the processor's get/setStateInformation.
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -258,7 +258,7 @@ TEST_CASE ("plugin_state: fingerprint is equal before save and after restore")
     CHECK (sdeq::state::stateFingerprint (p.getAPVTS()) == fpBefore);
 }
 
-TEST_CASE ("plugin_state: round trip is locale independent (WR-01)")
+TEST_CASE ("plugin_state: round trip is locale independent")
 {
     const std::string prev = std::setlocale (LC_NUMERIC, nullptr) != nullptr ? std::setlocale (LC_NUMERIC, nullptr) : "C";
     if (std::setlocale (LC_NUMERIC, "de_DE.UTF-8") == nullptr)
@@ -282,7 +282,7 @@ TEST_CASE ("plugin_state: round trip is locale independent (WR-01)")
     std::setlocale (LC_NUMERIC, prev.c_str());
 }
 
-TEST_CASE ("plugin_state: non-PARAM child with a param id does not count as present (WR-03)")
+TEST_CASE ("plugin_state: non-PARAM child with a param id does not count as present")
 {
     PluginFixture fx;
     SidechainEQAudioProcessor p;

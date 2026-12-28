@@ -24,7 +24,7 @@ inline constexpr double kLevelFloorPower = 1e-12;
 inline constexpr double kMeanSquareSnap = 1e-30;
 inline constexpr double kLevelFloorDb = -120.0;
 
-// Band-pass key level in dB (D-06, D-07). Each key channel runs through the same band-pass
+// Band-pass key level in dB. Each key channel runs through the same band-pass
 // (BandPass SvfDesign, 0 dB peak, Q = the band Q); p is the mean of y^2 over the key channels,
 // a one-pole average ms of p smooths it, and the level is 10*log10(2*ms), so a sine of
 // amplitude A reads 20*log10(A). Silence reads kLevelFloorDb.

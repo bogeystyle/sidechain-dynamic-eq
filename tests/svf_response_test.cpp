@@ -17,7 +17,7 @@ using sdeq::dsp::FilterType;
 
 namespace {
 
-// Tolerances (D-05): uncalibrated starting values; the negative control below proves they
+// Tolerances: uncalibrated starting values; the negative control below proves they
 // still reject a wrong design, and every threshold test logs its measured worst error.
 constexpr double kFloatTolDb = 0.01;
 constexpr double kDoubleTolDb = 1e-6;
@@ -109,8 +109,8 @@ Worst runGrid (double fsOnly, bool bellOnly, bool wantFloat, bool wantDouble)
 
 } // namespace
 
-// Bell slice of the FILT-02 measurement path: impulse response + Goertzel against the
-// cookbook oracle, 48 kHz only. Plan 02-04 extends this to the full rate/type grid.
+// Bell slice of the measurement path: impulse response + Goertzel against the
+// cookbook oracle, 48 kHz only. The full rate and type grid is tested further down.
 TEST_CASE ("svf response: bell matches cookbook at 48 kHz", "[quick]")
 {
     constexpr double fs = 48000.0;
