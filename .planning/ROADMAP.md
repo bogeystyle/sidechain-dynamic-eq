@@ -132,7 +132,7 @@ Plans:
 
 ### Phase 4: Plugin Integration & First Logic Test
 
-**Goal**: Run the engine inside the AU with a parameter layout, smoothing, state, bypass and output gain. Handle robust sidechain fallbacks. Use JUCE's generic editor. This phase is the first end-to-end test of the core value in Logic.
+**Goal**: Run the engine inside the AU with a parameter layout, smoothing, state, bypass and output gain. Handle robust sidechain fallbacks. Ships with a simple custom editor (Charlie's request; the interactive UI stays Phase 6). This phase is the first end-to-end test of the core value in Logic.
 **Depends on**: Phase 1, Phase 3
 **Requirements**: HOST-07, DYN-05, CTRL-01, CTRL-02, CTRL-03, CTRL-04, QUAL-02, QUAL-03
 **Success Criteria** (what must be TRUE):
