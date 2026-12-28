@@ -1,6 +1,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
+#include <vector>
 
 #include <CoreFoundation/CoreFoundation.h>
 
@@ -190,4 +191,49 @@ TEST_CASE ("plugin_editor: knobs show units with sensible rounding and accept ty
     REQUIRE (gain->getTextFromValue (gain->getValue()) == "0.0 dB");
     REQUIRE (std::abs (freq->getValueFromText ("3k") - 3000.0) < 1e-6);
     REQUIRE (std::abs (freq->getValueFromText ("nonsense") - freq->getValue()) < 1e-6);  // unreadable text keeps the value
+}
+
+TEST_CASE ("plugin_editor: knob travel is logarithmic for frequency, Q, ratio and times, even for dB")
+{
+    using namespace sdeq::test;
+    PluginFixture fx;
+    SidechainEQAudioProcessor proc;
+    prepareProcessor (proc, 48000.0, 512);
+    std::unique_ptr<juce::AudioProcessorEditor> editor (proc.createEditor());
+    const auto at = [&] (const char* id, double proportion)
+    {
+        auto* s = dynamic_cast<juce::Slider*> (findDescendantWithID (*editor, id));
+        REQUIRE (s != nullptr);
+        return s->proportionOfLengthToValue (proportion);
+    };
+    REQUIRE (std::abs (at ("b1_freq", 1.0 / 3.0) - 200.0) < 0.1);
+    REQUIRE (std::abs (at ("b4_detfreq", 2.0 / 3.0) - 2000.0) < 1.0);
+    REQUIRE (std::abs (at ("b2_q", 0.5) - std::sqrt (0.1 * 18.0)) < 1e-3);
+    REQUIRE (std::abs (at ("b2_ratio", 0.5) - 10.0) < 1e-3);
+    REQUIRE (std::abs (at ("b3_release", 0.5) - std::sqrt (5.0 * 5000.0)) < 0.01);
+    REQUIRE (std::abs (at ("b3_attack", 0.0)) < 1e-9);
+    REQUIRE (std::abs (at ("b3_attack", 0.5) - (std::sqrt (501.0) - 1.0)) < 0.01);
+    REQUIRE (std::abs (at ("b1_gain", 0.75) - 12.0) < 1e-3);
+    REQUIRE (std::abs (at ("b1_thresh", 0.5) + 40.0) < 1e-3);
+}
+
+TEST_CASE ("plugin_editor: opening the editor changes no parameter, and a turned knob writes the shown value")
+{
+    using namespace sdeq::test;
+    PluginFixture fx;
+    SidechainEQAudioProcessor proc;
+    prepareProcessor (proc, 48000.0, 512);
+    std::vector<float> before;
+    for (auto* p : proc.getParameters())
+        before.push_back (p->getValue());
+    std::unique_ptr<juce::AudioProcessorEditor> editor (proc.createEditor());
+    for (int i = 0; i < 3; ++i)
+        CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.1, false);
+    for (int i = 0; i < proc.getParameters().size(); ++i)
+        REQUIRE (juce::exactlyEqual (proc.getParameters()[i]->getValue(), before[static_cast<std::size_t> (i)]));
+
+    auto* freq = dynamic_cast<juce::Slider*> (findDescendantWithID (*editor, "b1_freq"));
+    REQUIRE (freq != nullptr);
+    freq->setValue (freq->proportionOfLengthToValue (2.0 / 3.0), juce::sendNotificationSync);
+    REQUIRE (std::abs (getParam (proc, "b1_freq") - 2000.0f) < 0.1f);
 }
