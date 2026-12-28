@@ -145,7 +145,7 @@ Plans:
   4. Saving and reopening the Logic project restores every setting. A golden test fails if any parameter ID ever changes.
   5. What Logic sends when no sidechain source is selected is recorded, and the fallback behavior is decided and tested.
 
-**Plans**: 6/7 plans executed
+**Plans**: 7/7 plans executed
 
 Plans:
 **Wave 1**
@@ -167,7 +167,7 @@ Plans:
 - [x] 04-06-PLAN.md — Key probe diagnostics, Logic protocol and decisions docs
 
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 04-07-PLAN.md — pluginval (approval gate) + full gate (QUAL-03), Charlie's Logic run
+- [x] 04-07-PLAN.md — pluginval (approval gate) + full gate (QUAL-03), Charlie's Logic run
 
 **Research flag**: Light. Logic's no-source sidechain behavior and its bypass semantics.
 
@@ -248,7 +248,7 @@ Also build the lock-free audio-to-UI transport (sample FIFOs plus gain-reduction
 | 1. Toolchain & Logic Spike | 3/3 | Complete    | 2026-11-19 |
 | 2. Filter Core | 4/4 | Complete    | 2026-11-23 |
 | 3. Dynamics Engine | 5/5 | Complete    | 2026-11-24 |
-| 4. Plugin Integration & First Logic Test | 6/7 | In Progress | - |
+| 4. Plugin Integration & First Logic Test | 7/7 | In Progress | - |
 | 5. Monitoring & Audio-to-UI Bus | 0/TBD | Not started | - |
 | 6. Custom UI — Curve & Meters | 0/TBD | Not started | - |
 | 7. Spectrum Analyzer | 0/TBD | Not started | - |
