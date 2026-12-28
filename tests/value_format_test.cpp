@@ -56,3 +56,21 @@ TEST_CASE ("value format: what it prints, it parses back to the same display")
     for (const double v : { 0.0, 10.0, 150.0, 2500.0 })
         REQUIRE (formatValue (Unit::Ms, parseValue (Unit::Ms, formatValue (Unit::Ms, v))) == formatValue (Unit::Ms, v));
 }
+
+TEST_CASE ("value format: commas group thousands in Hz and are decimals elsewhere")
+{
+    REQUIRE (parseValue (Unit::Hz, "12,000") == 12000.0);
+    REQUIRE (parseValue (Unit::Hz, "1,000 Hz") == 1000.0);
+    REQUIRE (parseValue (Unit::Hz, "1,234.5") == 1234.5);
+    REQUIRE (parseValue (Unit::Hz, "2,5k") == 2500.0);
+    REQUIRE (parseValue (Unit::Hz, "2,500k") == 2500.0);
+    REQUIRE (parseValue (Unit::Db, "-6,5") == -6.5);
+    REQUIRE (parseValue (Unit::Plain, "0,125") == 0.125);
+}
+
+TEST_CASE ("value format: spelled-out seconds")
+{
+    REQUIRE (parseValue (Unit::Ms, "1.5 sec") == 1500.0);
+    REQUIRE (parseValue (Unit::Ms, "2 seconds") == 2000.0);
+    REQUIRE (parseValue (Unit::Ms, "20 msec") == 20.0);
+}

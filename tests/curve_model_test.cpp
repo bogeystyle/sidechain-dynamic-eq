@@ -78,3 +78,16 @@ TEST_CASE ("curve model: toCurveBand maps parameter values")
     REQUIRE (b.q == Catch::Approx (0.7).epsilon (1e-6));
     REQUIRE (b.gainDb == Catch::Approx (6.0));
 }
+
+TEST_CASE ("curve model: a band's marker sits on its own curve")
+{
+    using sdeq::dsp::FilterType;
+    for (const auto type : { FilterType::Bell, FilterType::LowShelf, FilterType::HighShelf })
+        for (const double q : { 0.7, 1.0, 6.0 })
+            for (const double gain : { -12.0, 9.0 })
+            {
+                std::array<sdeq::CurveBand, 4> bands {};
+                bands[0] = { true, type, 1000.0, q, gain };
+                REQUIRE (std::abs (sdeq::markerDb (bands[0]) - sdeq::combinedResponseDb (bands, 48000.0, 1000.0)) < 0.01);
+            }
+}
