@@ -1,16 +1,18 @@
 #include "plugin/editor/CurveView.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <utility>
 
 #include "plugin/ParamMap.h"
 #include "plugin/ParameterLayout.h"
+#include "plugin/editor/KnobScale.h"
 
 namespace ids = sdeq::params;
+using sdeq::ui::kFrequencyScale;
 
 namespace {
-constexpr double kMinHz = 20.0;
-constexpr double kDecades = 3.0;  // 20 Hz to 20 kHz
 constexpr double kRangeDb = 30.0;
 } // namespace
 
@@ -87,12 +89,15 @@ void CurveView::paint (juce::Graphics& g)
     g.setColour (juce::Colour (0xff15171a));
     g.fillRoundedRectangle (area, 4.0f);
 
-    const auto xOf = [&] (double hz) { return area.getX() + area.getWidth() * static_cast<float> (std::log10 (hz / kMinHz) / kDecades); };
+    const auto xOf = [&] (double hz) { return area.getX() + area.getWidth() * static_cast<float> (kFrequencyScale.toProportion (hz)); };
     const auto yOf = [&] (double db) { return area.getY() + area.getHeight() * static_cast<float> ((kRangeDb - db) / (2.0 * kRangeDb)); };
 
     g.setColour (juce::Colours::white.withAlpha (0.08f));
-    for (const double hz : { 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10000.0 })
-        g.drawVerticalLine (juce::roundToInt (xOf (hz)), area.getY(), area.getBottom());
+    // 1-9 grid lines per decade.
+    for (const double decade : { 10.0, 100.0, 1000.0, 10000.0 })
+        for (int i = 1; i <= 9; ++i)
+            if (const double hz = decade * i; hz > kFrequencyScale.lo && hz < kFrequencyScale.hi)
+                g.drawVerticalLine (juce::roundToInt (xOf (hz)), area.getY(), area.getBottom());
     for (const double db : { -20.0, -10.0, 10.0, 20.0 })
         g.drawHorizontalLine (juce::roundToInt (yOf (db)), area.getX(), area.getRight());
     g.setColour (juce::Colours::white.withAlpha (0.35f));
@@ -100,8 +105,17 @@ void CurveView::paint (juce::Graphics& g)
 
     g.setColour (juce::Colours::white.withAlpha (0.5f));
     g.setFont (11.0f);
-    for (const auto& [hz, text] : { std::pair { 100.0, "100" }, std::pair { 1000.0, "1k" }, std::pair { 10000.0, "10k" } })
-        g.drawText (text, juce::Rectangle<float> (xOf (hz) + 2.0f, area.getBottom() - 14.0f, 30.0f, 12.0f), juce::Justification::left);
+    // Labels sit just under the 0 dB line, at the frequencies Logic's Channel EQ marks.
+    const std::array<std::pair<double, const char*>, 20> marks { {
+        { 20.0, "20" }, { 30.0, "30" }, { 40.0, "40" }, { 50.0, "50" }, { 60.0, "60" }, { 80.0, "80" }, { 100.0, "100" },
+        { 200.0, "200" }, { 300.0, "300" }, { 400.0, "400" }, { 500.0, "500" }, { 800.0, "800" }, { 1000.0, "1k" },
+        { 2000.0, "2k" }, { 3000.0, "3k" }, { 4000.0, "4k" }, { 6000.0, "6k" }, { 8000.0, "8k" }, { 10000.0, "10k" },
+        { 20000.0, "20k" } } };
+    for (const auto& [hz, text] : marks)
+    {
+        const float x = juce::jlimit (area.getX() + 12.0f, area.getRight() - 14.0f, xOf (hz));
+        g.drawText (text, juce::Rectangle<float> (x - 15.0f, yOf (0.0) + 2.0f, 30.0f, 12.0f), juce::Justification::centred);
+    }
     for (const double db : { 20.0, 10.0, 0.0, -10.0, -20.0 })
         g.drawText ((db > 0.0 ? "+" : "") + juce::String (juce::roundToInt (db)) + " dB",
                     juce::Rectangle<float> (area.getX() + 4.0f, yOf (db) - 13.0f, 44.0f, 12.0f), juce::Justification::left);
@@ -114,7 +128,7 @@ void CurveView::paint (juce::Graphics& g)
     for (int i = 0; i <= steps; ++i)
     {
         const double t = static_cast<double> (i) / static_cast<double> (steps);
-        const double hz = kMinHz * std::pow (10.0, kDecades * t);
+        const double hz = kFrequencyScale.toValue (t);
         const double db = std::clamp (sdeq::combinedResponseDb (bands, sr, hz), -kRangeDb, kRangeDb);
         const float x = area.getX() + area.getWidth() * static_cast<float> (t);
         if (i == 0)
@@ -131,7 +145,7 @@ void CurveView::paint (juce::Graphics& g)
     {
         if (! bands[b].on)
             continue;
-        const double hz = std::clamp (bands[b].freqHz, kMinHz, kMinHz * std::pow (10.0, kDecades));
+        const double hz = std::clamp (bands[b].freqHz, kFrequencyScale.lo, kFrequencyScale.hi);
         const double db = std::clamp (bands[b].gainDb, -kRangeDb, kRangeDb);
         g.setColour (colours[b]);
         g.fillEllipse (xOf (hz) - 5.0f, yOf (db) - 5.0f, 10.0f, 10.0f);

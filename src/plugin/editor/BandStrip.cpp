@@ -28,7 +28,11 @@ BandStrip::BandStrip (juce::AudioProcessorValueTreeState& apvts, int bandIndex0t
     for (std::size_t i = 0; i < knobs_.size(); ++i)
     {
         addKnob (knobs_[i], id (knobDefs[i].suffix), knobDefs[i].text);
-        sdeq::ui::setUnitText (knobs_[i].slider, knobDefs[i].unit);
+        auto& slider = knobs_[i].slider;
+        const auto unit = knobDefs[i].unit;
+        if (unit != Unit::Db && unit != Unit::DbAmount)  // dB is already logarithmic
+            sdeq::ui::setLogTravel (slider, slider.getMinimum() > 0.0 ? 0.0 : 1.0);  // attack starts at 0 ms
+        sdeq::ui::setUnitText (slider, unit);
     }
 
     detFollowButton_.onStateChange = [this] { updateDetectorFreqEnabled(); };
