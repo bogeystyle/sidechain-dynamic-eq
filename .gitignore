@@ -10,3 +10,4 @@ Testing/
 
 # Downloaded tools (never committed)
 tools/
+.cpm-cache/

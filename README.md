@@ -1,5 +1,7 @@
 # Sidechain Dynamic EQ
 
+[![CI](https://github.com/bogeystyle/sidechain-dynamic-eq/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/bogeystyle/sidechain-dynamic-eq/actions/workflows/ci.yml)
+
 A dynamic EQ for Logic Pro that fixes frequency masking. Each of its four bands can listen to **another track** through Logic's Side Chain menu, and cuts only while that track has energy in the band's own frequency range. Duck 2-4 kHz on a guitar bus while the vocal sings, or 60-120 Hz on a bass each time the kick hits, and leave everything else alone.
 
 ![The plugin's editor: a combined EQ curve on a logarithmic frequency axis, above four band strips](docs/images/editor.png)
@@ -39,7 +41,7 @@ The current editor shows the static EQ curve. Live gain reduction arrives in Pha
 
 ## Testing
 
-224 automated tests run offline without a DAW. Every build is also checked with Apple's `auval` and with [pluginval](https://github.com/Tracktion/pluginval) at strictness 5 (`scripts/validate-pluginval.sh`). Results from Logic itself are in [docs/PHASE4-DECISIONS.md](docs/PHASE4-DECISIONS.md).
+224 automated tests run offline without a DAW. Every pull request builds on a clean Apple Silicon Mac and must pass them, Apple's `auval`, and [pluginval](https://github.com/Tracktion/pluginval) at strictness 5. Results from Logic itself are in [docs/PHASE4-DECISIONS.md](docs/PHASE4-DECISIONS.md).
 
 ## Requirements
 
@@ -53,6 +55,8 @@ The current editor shows the static EQ curve. Live gain reduction arrives in Pha
 scripts/bootstrap-toolchain.sh                           # cmake + ninja into .venv
 scripts/build-install.sh                                 # build, install, ad-hoc sign, verify
 .venv/bin/ctest --test-dir build --output-on-failure     # unit and script tests
+scripts/fetch-pluginval.sh                               # once: download the pinned pluginval
+scripts/validate-pluginval.sh                            # pluginval at strictness 5
 scripts/reset-au.sh                                      # clear AU cache, reinstall, re-verify (quit Logic first)
 ```
 

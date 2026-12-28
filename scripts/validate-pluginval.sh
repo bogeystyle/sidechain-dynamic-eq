@@ -20,7 +20,7 @@ fi
 [ -d "$DEST" ] || fail bundle "$DEST not found (run scripts/build-install.sh first)"
 
 if [ -z "${PLUGINVAL:-}" ]; then
-    [ -f "$ROOT/tools/pluginval/pluginval_macOS.zip" ] || fail pluginval "tools/pluginval/pluginval_macOS.zip missing (see docs/PHASE4-DECISIONS.md)"
+    [ -f "$ROOT/tools/pluginval/pluginval_macOS.zip" ] || fail pluginval "tools/pluginval/pluginval_macOS.zip missing (run scripts/fetch-pluginval.sh)"
     (cd "$ROOT/tools/pluginval" && shasum -a 256 -c "$ROOT/scripts/pluginval.sha256" > /dev/null) \
         || fail checksum "tools/pluginval/pluginval_macOS.zip does not match scripts/pluginval.sha256"
     # The zip is what the hash covers, but the extracted app is what runs: require it intact and signed by Tracktion.
