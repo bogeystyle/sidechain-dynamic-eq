@@ -69,6 +69,8 @@ Recent decisions affecting current work:
 - [Phase 3]: From Phase 3 on, each phase is a draft PR on GitHub (PR #1 = Phase 3); merging needs Charlie's OK
 - [Phase 4]: Charlie froze the 55-parameter table (tests/golden/params.golden) after an exact-tenth dB snap fix; choice lists are final; execution stays under 1M tokens (04-06 and 04-07 run inline)
 
+- [CI]: Pulled forward from Phase 8 (Charlie, 2026-12-27). Every PR runs the tests, auval and pluginval on macos-15 (macos-14 was retired). auval works on hosted runners, and params.golden matches there at 9 digits
+
 ### Pending Todos
 
 None yet.
@@ -80,7 +82,6 @@ None yet.
 - [Phase 4] Untested in Logic: mono tracks, bouncing with Side Chain = None, automation replay after an update
 - [Phase 4] Logic's bypass click: heard on 0.1.3, not on 0.1.5, cause unknown. Reopen if it returns
 - [Phase 6] Shelves overshoot at high Q; decide whether to cap Q for shelves
-- [Phase 8] params.golden compares libm-derived values at 9 digits; check on the first CI runner
 
 ## Session Continuity
 
