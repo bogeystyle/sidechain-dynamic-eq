@@ -132,7 +132,7 @@ TEST_CASE ("plugin_rt_safety: no allocations while switching what is listened to
     long total = 0;
     for (int block = 0; block < 100; ++block)
     {
-        proc.setListenTarget (static_cast<sdeq::ListenTarget> (block / 3 % 5));  // outside the counting scope
+        proc.setListenTarget (static_cast<sdeq::ListenTarget> (block / 3 % 6));  // outside the counting scope
         const long start = gAllocCount.load();
         {
             NoAllocScope scope;

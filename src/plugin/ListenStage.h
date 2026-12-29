@@ -6,7 +6,7 @@
 namespace sdeq {
 
 // What the plugin plays: its normal output, or what one band's detector hears.
-enum class ListenTarget : int { Off = 0, Band1 = 1, Band2 = 2, Band3 = 3, Band4 = 4 };
+enum class ListenTarget : int { Off = 0, Band1 = 1, Band2 = 2, Band3 = 3, Band4 = 4, Delta = 5 };
 
 // The engine band to tap for a target, -1 for none.
 inline constexpr int tapBandFor (ListenTarget target) noexcept
