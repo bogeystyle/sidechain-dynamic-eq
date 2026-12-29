@@ -121,6 +121,13 @@ void Band::snapEnableFade() noexcept
     audio_.setGainDb (fadedGainDb (ballistics_.value()));
 }
 
+void Band::setMonitored (bool monitored) noexcept
+{
+    if (monitored && ! monitored_ && ! active())
+        detector_.reset();
+    monitored_ = monitored;
+}
+
 double Band::updateGain (const double* key, int numKey) noexcept
 {
     const double level = detector_.step (key, numKey);

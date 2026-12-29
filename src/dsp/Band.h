@@ -59,6 +59,14 @@ public:
     // in dB out (>= 0). Also sets the audio gain to staticGainDb - reduction.
     double updateGain (const double* key, int numKey) noexcept;
 
+    // Runs only the detector, so a band that is off can still be listened to. The gain and the
+    // audio filter stay untouched.
+    void updateDetector (const double* key, int numKey) noexcept { detector_.step (key, numKey); }
+
+    // Tells the band that someone is listening to its detector. An idle band's detector starts
+    // from silence, so nothing left over from earlier audio is heard.
+    void setMonitored (bool monitored) noexcept;
+
     // Filters one audio sample with the current gain. A channel outside [0, kMaxAudioChannels)
     // returns x unchanged.
     double processAudio (int channel, double x) noexcept;
@@ -80,6 +88,7 @@ private:
     std::array<SvfState, kMaxAudioChannels> audioState_ {};
     double mix_ { 0.0 };     // 0..1 enable fade; scales the audio gain (staticGain - reduction)
     double fadeMs_ { 0.0 };
+    bool monitored_ { false };
     double mixStep_ { std::numeric_limits<double>::infinity() };
 
     void updateMixStep() noexcept;
