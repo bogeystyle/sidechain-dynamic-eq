@@ -51,9 +51,9 @@ public:
 
     juce::AudioProcessorValueTreeState& getAPVTS() noexcept { return apvts_; }
 
-    // Plays what one band's detector hears instead of the normal output (any thread). Never a
-    // parameter and never saved: a new processor and every loaded state start at Off, and offline
-    // renders ignore it.
+    // Plays what one band's detector hears instead of the normal output. Never a parameter and
+    // never saved: a new processor and every loaded state start at Off, and offline renders ignore
+    // it. Not for the audio thread, because a change is logged.
     void setListenTarget (sdeq::ListenTarget target) noexcept;
     sdeq::ListenTarget listenTarget() const noexcept { return listenRequest_.load (std::memory_order_relaxed); }
 

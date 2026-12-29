@@ -1,6 +1,6 @@
 # Testing in Logic
 
-About 20 minutes. You need one project with a vocal, a guitar bus, a kick and a bass.
+About 25 minutes. You need one project with a vocal, a guitar bus, a kick and a bass.
 
 ## Setup
 
@@ -66,6 +66,19 @@ Also, with Side Chain = None and Band 3 Key = External: the band should react to
 While playing, toggle the plugin's own Bypass, then Logic's power button on the plugin slot.
 Listen for clicks, and note whether `bypassedBlocks` or `blocks` keeps counting (a line every 10 s).
 
+## Step 7: Listen
+
+With step 1's setup and the vocal playing:
+
+1. Press Listen on Band 3. You should hear only the vocal's 3 kHz range. Turn Freq: the range moves.
+2. Press Listen on another band, then turn Band 3 On off and on while listening to it.
+   **Pass:** no clicks.
+3. With Listen on, close the plugin window. **Pass:** the normal sound returns, and the log shows
+   `listen target=0`.
+4. With Listen on, save the project, close it and reopen it. **Pass:** the full track plays.
+5. With Listen on, bounce with Mode set to Offline. **Pass:** the bounce has the normal sound, and
+   the log shows `offline=1`.
+
 ## Results
 
 | Step | Pass / fail | Log line or note |
@@ -80,5 +93,10 @@ Listen for clicks, and note whether `bypassedBlocks` or `blocks` keeps counting 
 | 5.4 silent track | | |
 | 6 plugin Bypass | | |
 | 6 Logic bypass | | |
+| 7.1 Listen | | |
+| 7.2 no clicks | | |
+| 7.3 window closed | | |
+| 7.4 reopened | | |
+| 7.5 offline bounce | | |
 
 Build tested: ______  Signed off: ______  Date: ______

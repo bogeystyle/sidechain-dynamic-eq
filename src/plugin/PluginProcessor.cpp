@@ -75,9 +75,9 @@ void SidechainEQAudioProcessor::prepareToPlay (double sampleRate, int samplesPer
 
     const auto* scBus = getBus (true, 1);
     const int sc = (scBus != nullptr && scBus->isEnabled()) ? scBus->getNumberOfChannels() : 0;
-    os_log (OS_LOG_DEFAULT, "SDEQ sr=%.0f block=%d mainIn=%d mainOut=%d sc=%d",
+    os_log (OS_LOG_DEFAULT, "SDEQ sr=%.0f block=%d mainIn=%d mainOut=%d sc=%d offline=%d",
             sampleRate, samplesPerBlock, getTotalNumInputChannels() - sc,
-            getTotalNumOutputChannels(), sc);
+            getTotalNumOutputChannels(), sc, isNonRealtime() ? 1 : 0);
 
     engine_.setEnableFadeMs (5.0); // Band on/off fades over 5 ms
     engine_.prepare (sampleRate);
@@ -317,7 +317,9 @@ void SidechainEQAudioProcessor::setStateInformation (const void* data, int size)
 void SidechainEQAudioProcessor::setListenTarget (sdeq::ListenTarget target) noexcept
 {
     const bool known = target >= sdeq::ListenTarget::Off && target <= sdeq::ListenTarget::Band4;
-    listenRequest_.store (known ? target : sdeq::ListenTarget::Off, std::memory_order_relaxed);
+    const auto next = known ? target : sdeq::ListenTarget::Off;
+    if (listenRequest_.exchange (next, std::memory_order_relaxed) != next)
+        os_log (OS_LOG_DEFAULT, "SDEQ listen target=%d", static_cast<int> (next));
 }
 
 juce::AudioProcessorEditor* SidechainEQAudioProcessor::createEditor()

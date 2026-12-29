@@ -1,6 +1,7 @@
 #include "plugin/editor/BandStrip.h"
 
 #include "plugin/ParameterLayout.h"
+#include "plugin/editor/BandColours.h"
 #include "plugin/editor/SliderText.h"
 
 namespace ids = sdeq::params;
@@ -14,6 +15,9 @@ BandStrip::BandStrip (juce::AudioProcessorValueTreeState& apvts, int bandIndex0t
     title_.setFont (juce::FontOptions (15.0f, juce::Font::bold));
     addAndMakeVisible (title_);
     listenButton_.setComponentID (id ("listen"));
+    listenButton_.setColour (juce::TextButton::buttonOnColourId, sdeq::ui::bandColour (static_cast<std::size_t> (bandIndex0to3)));
+    listenButton_.setColour (juce::TextButton::textColourOnId, juce::Colours::black);
+    listenButton_.onClick = [this] { if (onListenClicked) onListenClicked(); };
     addAndMakeVisible (listenButton_);
 
     addToggle (onButton_, onAttachment_, id (ids::kOn), "On");
@@ -80,7 +84,10 @@ void BandStrip::addCombo (juce::ComboBox& combo,
     attachedIds_.add (paramId);
 }
 
-void BandStrip::setListening (bool) {}
+void BandStrip::setListening (bool listening)
+{
+    listenButton_.setToggleState (listening, juce::dontSendNotification);
+}
 
 void BandStrip::updateDetectorFreqEnabled()
 {
@@ -98,7 +105,9 @@ void BandStrip::paint (juce::Graphics& g)
 void BandStrip::resized()
 {
     auto area = getLocalBounds().reduced (6);
-    title_.setBounds (area.removeFromTop (20));
+    auto titleRow = area.removeFromTop (20);
+    listenButton_.setBounds (titleRow.removeFromRight (64));
+    title_.setBounds (titleRow);
     auto row1 = area.removeFromTop (26).reduced (0, 1);
     onButton_.setBounds (row1.removeFromLeft (50));
     typeCombo_.setBounds (row1.reduced (2, 0));
