@@ -117,6 +117,13 @@ private:
     // Untouched copy of the dry input for one chunk (chunks never exceed kControlInterval).
     std::array<std::array<float, kControlInterval>, sdeq::dsp::DynamicEqEngine::kMaxChannels> dry_ {};
 
+    // Reads the listen request once per tick; snap = switch instantly (first tick).
+    void updateListen (bool snap) noexcept;
+    // The listened-to sample for a main channel, from the tap.
+    double tapSample (int channel, int numMain, int index) const noexcept;
+
+    sdeq::ListenStage listen_;
+    std::array<std::array<float, kControlInterval>, sdeq::dsp::DynamicEqEngine::kMaxChannels> tap_ {};
     std::atomic<sdeq::ListenTarget> listenRequest_ { sdeq::ListenTarget::Off };
     static_assert (std::atomic<sdeq::ListenTarget>::is_always_lock_free);
 
