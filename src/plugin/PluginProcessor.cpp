@@ -288,6 +288,11 @@ void SidechainEQAudioProcessor::setStateInformation (const void* data, int size)
             static_cast<unsigned> (sdeq::state::stateFingerprint (apvts_)), getParameters().size(), ok ? 1 : 0);
 }
 
+void SidechainEQAudioProcessor::setListenTarget (sdeq::ListenTarget target) noexcept
+{
+    listenRequest_.store (target, std::memory_order_relaxed);
+}
+
 juce::AudioProcessorEditor* SidechainEQAudioProcessor::createEditor()
 {
     return new SidechainEQEditor (*this);

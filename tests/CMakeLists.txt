@@ -12,7 +12,7 @@ add_executable(sdeq_tests smoke_test.cpp layout_rules_test.cpp monitor_mix_test.
                dyn_detector_test.cpp dyn_band_dynamics_test.cpp dyn_engine_test.cpp
                dyn_engine_invariance_test.cpp dyn_engine_robust_test.cpp
                dyn_band_fade_test.cpp dyn_engine_keypresence_test.cpp dyn_engine_tap_test.cpp
-               param_map_test.cpp smoothing_test.cpp curve_model_test.cpp value_format_test.cpp knob_scale_test.cpp)
+               param_map_test.cpp smoothing_test.cpp listen_stage_test.cpp curve_model_test.cpp value_format_test.cpp knob_scale_test.cpp)
 target_include_directories(sdeq_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(sdeq_tests PRIVATE sdeq_dsp Catch2::Catch2WithMain)
 
@@ -45,7 +45,8 @@ target_link_libraries(sdeq_plugin_under_test
 add_executable(sdeq_plugin_tests plugin_tracer_test.cpp plugin_host_props_test.cpp
                plugin_params_golden_test.cpp plugin_state_test.cpp
                plugin_smoothing_test.cpp plugin_bypass_gain_test.cpp
-               plugin_layout_matrix_test.cpp plugin_nokey_test.cpp plugin_keyprobe_test.cpp plugin_editor_test.cpp)
+               plugin_layout_matrix_test.cpp plugin_nokey_test.cpp plugin_keyprobe_test.cpp plugin_editor_test.cpp
+               plugin_listen_test.cpp)
 target_compile_definitions(sdeq_plugin_tests PRIVATE SDEQ_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden")
 # Replaces global operator new to count allocations, so it is its own executable.
 add_executable(sdeq_rt_tests alloc_counter.cpp plugin_rt_safety_test.cpp)
