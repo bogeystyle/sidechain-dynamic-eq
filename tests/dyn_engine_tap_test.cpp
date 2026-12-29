@@ -6,7 +6,9 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
+#include <numbers>
 #include <vector>
 
 #include "dsp/DynamicEqEngine.h"
@@ -177,4 +179,70 @@ TEST_CASE ("dyn engine tap: listening to an idle band starts from silence, not f
     e.setBandParams (0, keyed (100.0, 18.0, false));
     e.setTapBand (0);
     REQUIRE (run (e, in, &silent).tap[0] == std::vector<float> (kN, 0.0f));
+}
+
+TEST_CASE ("dyn engine tap: turning a band on or off while listening leaves the listened signal alone")
+{
+    const auto in = noise (2, 10u);
+    const auto key = noise (2, 11u);
+    DynamicEqEngine toggled, untouched;
+    for (auto* e : { &toggled, &untouched })
+    {
+        e->setEnableFadeMs (5.0);
+        e->prepare (kFs);
+        e->setBandParams (0, keyed (300.0, 4.0, false));
+        e->setTapBand (0);
+    }
+    const auto expected = run (untouched, in, &key);
+
+    auto got = run (toggled, in, &key, 0, 3200);
+    const auto keep = [&] (std::size_t from, std::size_t to)
+    {
+        const auto part = run (toggled, in, &key, from, to);
+        std::copy (part.tap[0].begin() + static_cast<long> (from), part.tap[0].begin() + static_cast<long> (to),
+                   got.tap[0].begin() + static_cast<long> (from));
+        return part.main[0] != in[0];
+    };
+    toggled.setBandParams (0, keyed (300.0, 4.0, true));
+    REQUIRE (keep (3200, 6400));  // the band did start working
+    toggled.setBandParams (0, keyed (300.0, 4.0, false));
+    keep (6400, kN);
+    REQUIRE (got.tap[0] == expected.tap[0]);
+}
+
+TEST_CASE ("dyn engine tap: a band nobody listens to still starts from a clean detector")
+{
+    const auto in = noise (2, 12u);
+    const auto key = noise (2, 13u);
+    DynamicEqEngine used, fresh;
+    used.prepare (kFs);
+    fresh.prepare (kFs);
+    used.setBandParams (0, keyed (300.0, 4.0, true));
+    run (used, in, &key);
+    used.setBandParams (0, keyed (300.0, 4.0, false));
+    used.setBandParams (0, keyed (300.0, 4.0, true));
+    fresh.setBandParams (0, keyed (300.0, 4.0, true));
+    REQUIRE (run (used, in, &key).main == run (fresh, in, &key).main);
+}
+
+TEST_CASE ("dyn engine tap: changing the key while listening does not jump to silence")
+{
+    // Main and key are the same tone, so a click could only come from clearing the filter.
+    std::vector<float> tone (kN);
+    for (std::size_t i = 0; i < kN; ++i)
+        tone[i] = 0.5f * static_cast<float> (std::cos (2.0 * std::numbers::pi * 300.0 * static_cast<double> (i) / kFs));
+    const Chans audio (2, tone);
+    for (const bool enabled : { false, true })
+    {
+        CAPTURE (enabled);
+        DynamicEqEngine e;
+        e.prepare (kFs);
+        e.setBandParams (0, keyed (300.0, 4.0, enabled, false));
+        e.setTapBand (0);
+        auto out = run (e, audio, &audio, 0, 6400).tap[0];
+        e.setBandParams (0, keyed (300.0, 4.0, enabled, true));
+        const auto after = run (e, audio, &audio, 6400, kN).tap[0];
+        std::copy (after.begin() + 6400, after.end(), out.begin() + 6400);
+        REQUIRE (out == bandPassed (tone, 300.0, 4.0));
+    }
 }
