@@ -13,6 +13,8 @@ BandStrip::BandStrip (juce::AudioProcessorValueTreeState& apvts, int bandIndex0t
     title_.setText ("Band " + juce::String (bandIndex0to3 + 1), juce::dontSendNotification);
     title_.setFont (juce::FontOptions (15.0f, juce::Font::bold));
     addAndMakeVisible (title_);
+    listenButton_.setComponentID (id ("listen"));
+    addAndMakeVisible (listenButton_);
 
     addToggle (onButton_, onAttachment_, id (ids::kOn), "On");
     addCombo (typeCombo_, typeAttachment_, id (ids::kType));
@@ -77,6 +79,8 @@ void BandStrip::addCombo (juce::ComboBox& combo,
     attachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (apvts_, paramId, combo);
     attachedIds_.add (paramId);
 }
+
+void BandStrip::setListening (bool) {}
 
 void BandStrip::updateDetectorFreqEnabled()
 {
