@@ -15,4 +15,7 @@ inline juce::Colour bandColour (std::size_t band)
     return colours[band % colours.size()];
 }
 
+// The curve, and the Delta button that plays what it does.
+inline juce::Colour curveColour() { return juce::Colour (0xff4fc3f7); }
+
 } // namespace sdeq::ui
