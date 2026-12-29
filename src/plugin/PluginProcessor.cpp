@@ -133,6 +133,17 @@ void SidechainEQAudioProcessor::updateListen (bool snap) noexcept
     engine_.setTapBand (sdeq::tapBandFor (listen_.source()));
 }
 
+void SidechainEQAudioProcessor::captureDelta (const float* const* processed, int numMain, int numSamples) noexcept
+{
+    // A mono track fills both sides, as a mono key does, so tapSample's average is exact.
+    for (std::size_t c = 0; c < tap_.size(); ++c)
+    {
+        const auto source = numMain == 1 ? std::size_t { 0 } : c;
+        for (std::size_t i = 0; i < static_cast<std::size_t> (numSamples); ++i)
+            tap_[c][i] = static_cast<float> (static_cast<double> (dry_[source][i]) - static_cast<double> (processed[source][i]));
+    }
+}
+
 double SidechainEQAudioProcessor::tapSample (int channel, int numMain, int index) const noexcept
 {
     const auto at = [&] (std::size_t c)
@@ -265,6 +276,8 @@ void SidechainEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
         const float* const* key = numKey > 0 ? keyPtrs.data() : nullptr;
         const std::array<float*, kMaxCh> tapPtrs { tap_[0].data(), tap_[1].data() };
         engine_.process (mainPtrs.data(), numMain, key, numKey, len, nullptr, tapPtrs.data());
+        if (listen_.source() == sdeq::ListenTarget::Delta)
+            captureDelta (mainPtrs.data(), numMain, len);
         sdeq::applyMonitor (monitorMode, mainPtrs.data(), numMain, key, numKey, len);
 
         // Per sample: output gain (or the listened-to signal, which it does not touch), then the
@@ -316,7 +329,7 @@ void SidechainEQAudioProcessor::setStateInformation (const void* data, int size)
 
 void SidechainEQAudioProcessor::setListenTarget (sdeq::ListenTarget target) noexcept
 {
-    const bool known = target >= sdeq::ListenTarget::Off && target <= sdeq::ListenTarget::Band4;
+    const bool known = target >= sdeq::ListenTarget::Off && target <= sdeq::ListenTarget::Delta;
     const auto next = known ? target : sdeq::ListenTarget::Off;
     if (listenRequest_.exchange (next, std::memory_order_relaxed) != next)
         os_log (OS_LOG_DEFAULT, "SDEQ listen target=%d", static_cast<int> (next));
