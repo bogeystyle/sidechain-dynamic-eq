@@ -36,6 +36,12 @@ public:
     void setEnableFadeMs (double ms) noexcept;
     void snapEnableFades() noexcept;
 
+    // Chooses the band whose detector signal process() writes to its tap buffer (0..3; anything
+    // else = none). Tapping never changes the audio output. It works on a disabled band too: only
+    // that band's detector runs.
+    void setTapBand (int band) noexcept;
+    int tapBand() const noexcept { return tapBand_; }
+
     // In place on main. Contract:
     // 1. A band index is clamped to [0, kNumBands-1] by bandParams and band, and ignored when
     //    out of range by setBandParams.
@@ -44,9 +50,12 @@ public:
     // 3. key may be null. A null pointer among the first numKey key channels makes the whole
     //    key absent, and then the NoKeyPolicy applies.
     // 4. numMain and numKey are clamped to kMaxChannels.
-    // 5. Null main, numMain <= 0, numSamples <= 0 or a null main channel does nothing.
+    // 5. tap is null, or an array of kMaxChannels pointers valid for numSamples floats. It receives
+    //    the tapped band's band-passed key (a mono key fills both channels) and is left alone when
+    //    no band is tapped.
+    // 6. Null main, numMain <= 0, numSamples <= 0 or a null main channel does nothing.
     void process (float* const* main, int numMain, const float* const* key, int numKey,
-                  int numSamples, float* const* grTrace = nullptr) noexcept;
+                  int numSamples, float* const* grTrace = nullptr, float* const* tap = nullptr) noexcept;
 
 private:
     static constexpr std::size_t clampIndex (int i) noexcept
@@ -56,6 +65,7 @@ private:
 
     std::array<Band, kNumBands> bands_;
     NoKeyPolicy policy_ { NoKeyPolicy::UseInternal };
+    int tapBand_ { -1 };
 };
 
 } // namespace sdeq::dsp

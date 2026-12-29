@@ -33,6 +33,8 @@ void DynamicEqEngine::snapEnableFades() noexcept
         b.snapEnableFade();
 }
 
+void DynamicEqEngine::setTapBand (int) noexcept {}
+
 void DynamicEqEngine::reset() noexcept
 {
     for (Band& b : bands_)
@@ -40,8 +42,9 @@ void DynamicEqEngine::reset() noexcept
 }
 
 void DynamicEqEngine::process (float* const* main, int numMain, const float* const* key, int numKey,
-                               int numSamples, float* const* grTrace) noexcept
+                               int numSamples, float* const* grTrace, float* const* tap) noexcept
 {
+    (void) tap;
     if (main == nullptr || numSamples <= 0 || numMain <= 0)
         return;
 
