@@ -14,6 +14,7 @@ constexpr int kCurveHeight = 180;
 
 SidechainEQEditor::SidechainEQEditor (SidechainEQAudioProcessor& p)
     : juce::AudioProcessorEditor (&p),
+      processor_ (p),
       curve_ (p.getAPVTS(), [&p] { return p.getSampleRate(); })
 {
     setLookAndFeel (&lookAndFeel_);
@@ -48,17 +49,36 @@ SidechainEQEditor::SidechainEQEditor (SidechainEQAudioProcessor& p)
     addAndMakeVisible (curve_);
     for (int b = 0; b < ids::kNumBands; ++b)
     {
-        strips_[static_cast<std::size_t> (b)] = std::make_unique<BandStrip> (apvts, b);
-        addAndMakeVisible (*strips_[static_cast<std::size_t> (b)]);
+        auto& strip = strips_[static_cast<std::size_t> (b)];
+        strip = std::make_unique<BandStrip> (apvts, b);
+        strip->onListenClicked = [this, b] { toggleListen (b); };
+        addAndMakeVisible (*strip);
     }
 
     setResizable (false, false);
     setSize (kWidth, kHeight);
+    showListenTarget();
+    startTimerHz (15);
 }
 
 SidechainEQEditor::~SidechainEQEditor()
 {
+    processor_.setListenTarget (sdeq::ListenTarget::Off);
     setLookAndFeel (nullptr);
+}
+
+void SidechainEQEditor::toggleListen (int band)
+{
+    const auto target = static_cast<sdeq::ListenTarget> (band + 1);
+    processor_.setListenTarget (processor_.listenTarget() == target ? sdeq::ListenTarget::Off : target);
+    showListenTarget();
+}
+
+void SidechainEQEditor::showListenTarget()
+{
+    const int listening = sdeq::tapBandFor (processor_.listenTarget());
+    for (int b = 0; b < ids::kNumBands; ++b)
+        strips_[static_cast<std::size_t> (b)]->setListening (b == listening);
 }
 
 juce::StringArray SidechainEQEditor::attachedParameterIds() const

@@ -8,6 +8,7 @@
 
 #include "dsp/DynamicEqEngine.h"
 #include "plugin/KeyProbe.h"
+#include "plugin/ListenStage.h"
 #include "plugin/ParameterLayout.h"
 #include "plugin/Smoothing.h"
 
@@ -49,6 +50,12 @@ public:
     void setStateInformation (const void*, int) override;
 
     juce::AudioProcessorValueTreeState& getAPVTS() noexcept { return apvts_; }
+
+    // Plays what one band's detector hears instead of the normal output. Never a parameter and
+    // never saved: a new processor and every loaded state start at Off, and offline renders ignore
+    // it. Not for the audio thread, because a change is logged.
+    void setListenTarget (sdeq::ListenTarget target) noexcept;
+    sdeq::ListenTarget listenTarget() const noexcept { return listenRequest_.load (std::memory_order_relaxed); }
 
     // Starts logging what the host routes into the sidechain (message thread). Only the plugin
     // entry point calls it, so offline tests run without a logger.
@@ -109,6 +116,16 @@ private:
     double bypassRamp_ = 1.0;                   // per-sample change, 10 ms end to end
     // Untouched copy of the dry input for one chunk (chunks never exceed kControlInterval).
     std::array<std::array<float, kControlInterval>, sdeq::dsp::DynamicEqEngine::kMaxChannels> dry_ {};
+
+    // Reads the listen request once per tick; snap = switch instantly (first tick).
+    void updateListen (bool snap) noexcept;
+    // The listened-to sample for a main channel, from the tap.
+    double tapSample (int channel, int numMain, int index) const noexcept;
+
+    sdeq::ListenStage listen_;
+    std::array<std::array<float, kControlInterval>, sdeq::dsp::DynamicEqEngine::kMaxChannels> tap_ {};
+    std::atomic<sdeq::ListenTarget> listenRequest_ { sdeq::ListenTarget::Off };
+    static_assert (std::atomic<sdeq::ListenTarget>::is_always_lock_free);
 
     std::shared_ptr<sdeq::KeyProbe> keyProbe_ { std::make_shared<sdeq::KeyProbe>() };  // allocated at construction, never on the audio thread
     std::unique_ptr<sdeq::KeyProbeLogger> probeLogger_;  // shares keyProbe_; may outlive the processor (see destructor)

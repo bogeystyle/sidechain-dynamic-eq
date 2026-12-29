@@ -75,9 +75,9 @@ void SidechainEQAudioProcessor::prepareToPlay (double sampleRate, int samplesPer
 
     const auto* scBus = getBus (true, 1);
     const int sc = (scBus != nullptr && scBus->isEnabled()) ? scBus->getNumberOfChannels() : 0;
-    os_log (OS_LOG_DEFAULT, "SDEQ sr=%.0f block=%d mainIn=%d mainOut=%d sc=%d",
+    os_log (OS_LOG_DEFAULT, "SDEQ sr=%.0f block=%d mainIn=%d mainOut=%d sc=%d offline=%d",
             sampleRate, samplesPerBlock, getTotalNumInputChannels() - sc,
-            getTotalNumOutputChannels(), sc);
+            getTotalNumOutputChannels(), sc, isNonRealtime() ? 1 : 0);
 
     engine_.setEnableFadeMs (5.0); // Band on/off fades over 5 ms
     engine_.prepare (sampleRate);
@@ -97,6 +97,7 @@ void SidechainEQAudioProcessor::prepareToPlay (double sampleRate, int samplesPer
     }
     outputGainSmoother_.prepare (sampleRate, 1, 0.020, sdeq::ControlSmoother::Mode::Linear);
     bypassRamp_ = 1.0 / (0.010 * sampleRate);
+    listen_.prepare (sampleRate);
     snapOnNextTick_ = true;
 }
 
@@ -119,6 +120,24 @@ void SidechainEQAudioProcessor::updateGlobalTargets (bool snap) noexcept
     {
         outputGainSmoother_.setTarget (gain);
     }
+}
+
+void SidechainEQAudioProcessor::updateListen (bool snap) noexcept
+{
+    // An offline render (a bounce) always gets the normal sound.
+    const auto request = isNonRealtime() ? sdeq::ListenTarget::Off : listenTarget();
+    if (snap)
+        listen_.snap (request);
+    else
+        listen_.tick (request);
+    engine_.setTapBand (sdeq::tapBandFor (listen_.source()));
+}
+
+double SidechainEQAudioProcessor::tapSample (int channel, int numMain, int index) const noexcept
+{
+    const auto at = [&] (std::size_t c)
+    { return static_cast<double> (sdeq::detail::finiteOrZero (tap_[c][static_cast<std::size_t> (index)])); };
+    return numMain == 1 ? 0.5 * (at (0) + at (1)) : at (static_cast<std::size_t> (channel));
 }
 
 bool SidechainEQAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -229,6 +248,7 @@ void SidechainEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
         {
             updateBandTargets (snapOnNextTick_);
             updateGlobalTargets (snapOnNextTick_);
+            updateListen (snapOnNextTick_);
             snapOnNextTick_ = false;
         }
         tickPhase_ = (tickPhase_ + len) % kControlInterval;
@@ -243,13 +263,17 @@ void SidechainEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
                        dry_[static_cast<std::size_t> (c)].begin());
 
         const float* const* key = numKey > 0 ? keyPtrs.data() : nullptr;
-        engine_.process (mainPtrs.data(), numMain, key, numKey, len);
+        const std::array<float*, kMaxCh> tapPtrs { tap_[0].data(), tap_[1].data() };
+        engine_.process (mainPtrs.data(), numMain, key, numKey, len, nullptr, tapPtrs.data());
         sdeq::applyMonitor (monitorMode, mainPtrs.data(), numMain, key, numKey, len);
 
-        // Output gain (per sample) then the bypass crossfade against the untouched dry input.
+        // Per sample: output gain (or the listened-to signal, which it does not touch), then the
+        // listen fade, then the bypass crossfade against the untouched dry input.
+        const bool listening = listen_.source() != sdeq::ListenTarget::Off;
         for (int i = 0; i < len; ++i)
         {
             const double gain = outputGainSmoother_.step();
+            const double listenGain = listen_.step();
             if (bypassMix_ < bypassTarget_)
                 bypassMix_ = std::min (bypassTarget_, bypassMix_ + bypassRamp_);
             else if (bypassMix_ > bypassTarget_)
@@ -261,11 +285,12 @@ void SidechainEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
                 const float dry = dry_[static_cast<std::size_t> (c)][static_cast<std::size_t> (i)];
                 if (bypassMix_ >= 1.0)
                     s = dry;  // exact copy, so a non-finite wet value cannot leak through 0 * x
-                else if (bypassMix_ <= 0.0)
-                    s = static_cast<float> (static_cast<double> (s) * gain);
                 else
-                    s = static_cast<float> (static_cast<double> (s) * gain * (1.0 - bypassMix_)
-                                            + static_cast<double> (dry) * bypassMix_);
+                {
+                    const double wet = (listening ? tapSample (c, numMain, i) : static_cast<double> (s) * gain) * listenGain;
+                    s = bypassMix_ <= 0.0 ? static_cast<float> (wet)
+                                          : static_cast<float> (wet * (1.0 - bypassMix_) + static_cast<double> (dry) * bypassMix_);
+                }
             }
         }
 
@@ -283,9 +308,18 @@ void SidechainEQAudioProcessor::getStateInformation (juce::MemoryBlock& dest)
 
 void SidechainEQAudioProcessor::setStateInformation (const void* data, int size)
 {
+    setListenTarget (sdeq::ListenTarget::Off);  // a loaded project always plays the full track
     const bool ok = sdeq::state::readState (apvts_, data, size);
     os_log (OS_LOG_DEFAULT, "SDEQ state-load fp=%08x n=%d ok=%d",
             static_cast<unsigned> (sdeq::state::stateFingerprint (apvts_)), getParameters().size(), ok ? 1 : 0);
+}
+
+void SidechainEQAudioProcessor::setListenTarget (sdeq::ListenTarget target) noexcept
+{
+    const bool known = target >= sdeq::ListenTarget::Off && target <= sdeq::ListenTarget::Band4;
+    const auto next = known ? target : sdeq::ListenTarget::Off;
+    if (listenRequest_.exchange (next, std::memory_order_relaxed) != next)
+        os_log (OS_LOG_DEFAULT, "SDEQ listen target=%d", static_cast<int> (next));
 }
 
 juce::AudioProcessorEditor* SidechainEQAudioProcessor::createEditor()

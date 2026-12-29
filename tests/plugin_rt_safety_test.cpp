@@ -116,6 +116,33 @@ TEST_CASE ("plugin_rt_safety: no allocations, mono without key")
     checkNoAllocations ({ "mono+no key", juce::AudioChannelSet::mono(), juce::AudioChannelSet::disabled() });
 }
 
+TEST_CASE ("plugin_rt_safety: no allocations while switching what is listened to")
+{
+    PluginFixture fx;
+    SidechainEQAudioProcessor proc;
+    setLayout (proc, juce::AudioChannelSet::stereo(), juce::AudioChannelSet::stereo());
+    prepareProcessor (proc, 48000.0, 480);
+    enableAllBands (proc);
+
+    Planar data (4, std::vector<float> (480, 0.1f));
+    std::vector<float*> ptrs { data[0].data(), data[1].data(), data[2].data(), data[3].data() };
+    juce::AudioBuffer<float> buffer (ptrs.data(), 4, 480);
+    juce::MidiBuffer midi;
+
+    long total = 0;
+    for (int block = 0; block < 100; ++block)
+    {
+        proc.setListenTarget (static_cast<sdeq::ListenTarget> (block / 3 % 5));  // outside the counting scope
+        const long start = gAllocCount.load();
+        {
+            NoAllocScope scope;
+            proc.processBlock (buffer, midi);
+        }
+        total += allocationsSince (start);
+    }
+    REQUIRE (total == 0);
+}
+
 TEST_CASE ("plugin_rt_safety: tick cost")
 {
     PluginFixture fx;

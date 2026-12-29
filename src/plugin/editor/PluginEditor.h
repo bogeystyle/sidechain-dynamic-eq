@@ -11,8 +11,10 @@
 #include "plugin/editor/CurveView.h"
 
 // The editor: top row, static curve, four band strips. Parameters are
-// bound through attachments only; nothing here touches the audio thread.
-class SidechainEQEditor : public juce::AudioProcessorEditor
+// bound through attachments only; nothing here touches the audio thread. Listen lasts only as long
+// as the window: destroying the editor turns it off.
+class SidechainEQEditor : public juce::AudioProcessorEditor,
+                          private juce::Timer
 {
 public:
     explicit SidechainEQEditor (SidechainEQAudioProcessor&);
@@ -25,6 +27,13 @@ public:
     void resized() override;
 
 private:
+    // The processor owns the listen target and can drop it by itself (a loaded project), so the
+    // buttons follow it.
+    void timerCallback() override { showListenTarget(); }
+    void toggleListen (int band);
+    void showListenTarget();
+
+    SidechainEQAudioProcessor& processor_;
     juce::LookAndFeel_V4 lookAndFeel_ { juce::LookAndFeel_V4::getDarkColourScheme() };
     juce::ToggleButton bypassButton_;
     juce::Label outputGainLabel_;

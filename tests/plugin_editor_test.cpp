@@ -237,3 +237,71 @@ TEST_CASE ("plugin_editor: opening the editor changes no parameter, and a turned
     freq->setValue (freq->proportionOfLengthToValue (2.0 / 3.0), juce::sendNotificationSync);
     REQUIRE (std::abs (getParam (proc, "b1_freq") - 2000.0f) < 0.1f);
 }
+
+namespace {
+juce::Button& listenButton (juce::Component& editor, int band1to4)
+{
+    auto* b = dynamic_cast<juce::Button*> (findDescendantWithID (editor, "b" + juce::String (band1to4) + "_listen"));
+    REQUIRE (b != nullptr);
+    return *b;
+}
+
+// Which Listen buttons are lit, e.g. "0100".
+juce::String litButtons (juce::Component& editor)
+{
+    juce::String lit;
+    for (int b = 1; b <= 4; ++b)
+        lit << (listenButton (editor, b).getToggleState() ? "1" : "0");
+    return lit;
+}
+} // namespace
+
+TEST_CASE ("plugin_editor: a Listen button turns on its band, moves between bands and turns off")
+{
+    using sdeq::ListenTarget;
+    sdeq::test::PluginFixture fixture;
+    SidechainEQAudioProcessor proc;
+    SidechainEQEditor editor (proc);
+    REQUIRE (litButtons (editor) == "0000");
+
+    listenButton (editor, 2).triggerClick();
+    pumpRunLoop();
+    REQUIRE (proc.listenTarget() == ListenTarget::Band2);
+    REQUIRE (litButtons (editor) == "0100");
+
+    listenButton (editor, 3).triggerClick();
+    pumpRunLoop();
+    REQUIRE (proc.listenTarget() == ListenTarget::Band3);
+    REQUIRE (litButtons (editor) == "0010");
+
+    listenButton (editor, 3).triggerClick();
+    pumpRunLoop();
+    REQUIRE (proc.listenTarget() == ListenTarget::Off);
+    REQUIRE (litButtons (editor) == "0000");
+}
+
+TEST_CASE ("plugin_editor: loading a project puts out a lit Listen button")
+{
+    sdeq::test::PluginFixture fixture;
+    SidechainEQAudioProcessor proc;
+    SidechainEQEditor editor (proc);
+    juce::MemoryBlock state;
+    proc.getStateInformation (state);
+    listenButton (editor, 1).triggerClick();
+    pumpRunLoop();
+    REQUIRE (litButtons (editor) == "1000");
+
+    proc.setStateInformation (state.getData(), static_cast<int> (state.getSize()));
+    pumpRunLoop();
+    REQUIRE (litButtons (editor) == "0000");
+}
+
+TEST_CASE ("plugin_editor: closing the editor turns Listen off")
+{
+    sdeq::test::PluginFixture fixture;
+    SidechainEQAudioProcessor proc;
+    std::unique_ptr<juce::AudioProcessorEditor> editor (proc.createEditor());
+    proc.setListenTarget (sdeq::ListenTarget::Band4);
+    editor.reset();
+    REQUIRE (proc.listenTarget() == sdeq::ListenTarget::Off);
+}

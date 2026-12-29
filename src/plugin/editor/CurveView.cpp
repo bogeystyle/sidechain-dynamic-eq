@@ -7,6 +7,7 @@
 
 #include "plugin/ParamMap.h"
 #include "plugin/ParameterLayout.h"
+#include "plugin/editor/BandColours.h"
 #include "plugin/editor/KnobScale.h"
 
 namespace ids = sdeq::params;
@@ -140,15 +141,13 @@ void CurveView::paint (juce::Graphics& g)
     g.setColour (juce::Colour (0xff4fc3f7));
     g.strokePath (path, juce::PathStrokeType (2.0f));
 
-    const std::array<juce::Colour, 4> colours { juce::Colour (0xffef5350), juce::Colour (0xffffb74d),
-                                                juce::Colour (0xff81c784), juce::Colour (0xffba68c8) };
     for (std::size_t b = 0; b < bands.size(); ++b)
     {
         if (! bands[b].on)
             continue;
         const double hz = std::clamp (bands[b].freqHz, kFrequencyScale.lo, kFrequencyScale.hi);
         const double db = std::clamp (sdeq::markerDb (bands[b]), -kRangeDb, kRangeDb);
-        g.setColour (colours[b]);
+        g.setColour (sdeq::ui::bandColour (b));
         g.fillEllipse (xOf (hz) - 5.0f, yOf (db) - 5.0f, 10.0f, 10.0f);
     }
 }

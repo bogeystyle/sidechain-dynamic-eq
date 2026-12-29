@@ -11,6 +11,15 @@ Each of the four bands has two halves:
 
 The bands run in series. After them come the monitor switch, output gain and bypass.
 
+## Listen
+
+Each band's Listen button plays what that band's detector hears: the key signal after the band-pass filter. It makes finding the right range a matter of ear, and shows why a band does or doesn't react.
+
+- **The real signal, not a copy.** The sound comes from the detector itself, so what you hear is what the band reacts to. It works with the band off, so you can find the range first.
+- **No clicks.** Switching fades to silence in 5 ms, swaps the source, then fades back in. The detector keeps running if you turn the band on or change its key while listening.
+- **It can't be left on by mistake.** Listen isn't a parameter and isn't saved. A reopened project always plays the full track, closing the plugin window turns Listen off, and offline renders ignore it.
+- **Monitor and Output Gain don't affect it.** Bypass overrides it.
+
 ## Decisions
 
 | Decision | Why |

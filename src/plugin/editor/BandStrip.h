@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <functional>
 #include <memory>
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -16,6 +17,10 @@ public:
 
     const juce::StringArray& attachedParameterIds() const noexcept { return attachedIds_; }
     bool isDetectorFreqEnabled() const noexcept { return knobs_[kDetFreqKnob].slider.isEnabled(); }
+
+    // The Listen button is not a parameter: the owner decides what a click does and lights it.
+    std::function<void()> onListenClicked;
+    void setListening (bool listening);
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -40,6 +45,7 @@ private:
     juce::AudioProcessorValueTreeState& apvts_;
     juce::StringArray attachedIds_;
     juce::Label title_;
+    juce::TextButton listenButton_ { "Listen" };
     juce::ToggleButton onButton_, detFollowButton_;
     juce::ComboBox typeCombo_, keyCombo_;
     std::array<Knob, kNumKnobs> knobs_;

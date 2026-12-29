@@ -33,6 +33,13 @@ void DynamicEqEngine::snapEnableFades() noexcept
         b.snapEnableFade();
 }
 
+void DynamicEqEngine::setTapBand (int band) noexcept
+{
+    tapBand_ = band >= 0 && band < kNumBands ? band : -1;
+    for (int b = 0; b < kNumBands; ++b)
+        bands_[static_cast<std::size_t> (b)].setMonitored (b == tapBand_);
+}
+
 void DynamicEqEngine::reset() noexcept
 {
     for (Band& b : bands_)
@@ -40,7 +47,7 @@ void DynamicEqEngine::reset() noexcept
 }
 
 void DynamicEqEngine::process (float* const* main, int numMain, const float* const* key, int numKey,
-                               int numSamples, float* const* grTrace) noexcept
+                               int numSamples, float* const* grTrace, float* const* tap) noexcept
 {
     if (main == nullptr || numSamples <= 0 || numMain <= 0)
         return;
@@ -80,22 +87,41 @@ void DynamicEqEngine::process (float* const* main, int numMain, const float* con
             Band& band = bands_[static_cast<std::size_t> (b)];
             const bool haveTrace = grTrace != nullptr && grTrace[b] != nullptr;
 
-            if (! band.active())
+            const bool tapped = b == tapBand_ && tap != nullptr;
+            const bool active = band.active();
+
+            double r = 0.0;
+            if (active || tapped)
+            {
+                const double* bandKey = nullptr;
+                int numBandKey = 0;
+                if (! band.params().externalKey || (nk == 0 && policy_ == NoKeyPolicy::UseInternal))
+                {
+                    bandKey = xPre.data();
+                    numBandKey = nm;
+                }
+                else if (nk > 0)
+                {
+                    bandKey = keyFrame.data();
+                    numBandKey = nk;
+                }
+
+                if (active)
+                    r = band.updateGain (bandKey, numBandKey);
+                else
+                    band.updateDetector (bandKey, numBandKey);
+
+                if (tapped)
+                    for (int c = 0; c < kMaxChannels; ++c)
+                        tap[c][i] = static_cast<float> (band.detectorOutput (c < numBandKey ? c : 0));
+            }
+
+            if (! active)
             {
                 if (haveTrace)
                     grTrace[b][i] = 0.0f;
                 continue;
             }
-
-            double r = 0.0;
-            if (! band.params().externalKey)
-                r = band.updateGain (xPre.data(), nm);
-            else if (nk > 0)
-                r = band.updateGain (keyFrame.data(), nk);
-            else if (policy_ == NoKeyPolicy::UseInternal)
-                r = band.updateGain (xPre.data(), nm);
-            else
-                r = band.updateGain (nullptr, 0);
 
             for (int c = 0; c < nm; ++c)
                 x[static_cast<std::size_t> (c)] = band.processAudio (c, x[static_cast<std::size_t> (c)]);
