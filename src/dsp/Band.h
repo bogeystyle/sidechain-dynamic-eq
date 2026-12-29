@@ -64,7 +64,8 @@ public:
     void updateDetector (const double* key, int numKey) noexcept { detector_.step (key, numKey); }
 
     // Tells the band that someone is listening to its detector. An idle band's detector starts
-    // from silence, so nothing left over from earlier audio is heard.
+    // from silence, so nothing left over from earlier audio is heard. While monitored, the
+    // detector is not cleared by an enable or an externalKey change (that would click).
     void setMonitored (bool monitored) noexcept;
 
     // Filters one audio sample with the current gain. A channel outside [0, kMaxAudioChannels)
@@ -92,6 +93,7 @@ private:
     double mixStep_ { std::numeric_limits<double>::infinity() };
 
     void updateMixStep() noexcept;
+    void resetAudio() noexcept;  // everything but the detector
     double fadedGainDb (double reduction) const noexcept { return mix_ * (params_.gainDb - reduction); }
 
     void updateBallistics() noexcept;

@@ -78,10 +78,17 @@ void Band::setParams (const BandParams& requested) noexcept
     detector_.setQ (p.q);
     updateBallistics();
 
+    // While someone listens to the detector it keeps running, because a cleared filter would be
+    // heard as a click.
     if (becameEnabled)
-        reset();
-    else if (keyRouteChanged)
-        detector_.resetFilters();
+        resetAudio();
+    if (! monitored_)
+    {
+        if (becameEnabled)
+            detector_.reset();
+        else if (keyRouteChanged)
+            detector_.resetFilters();
+    }
 }
 
 void Band::setTuning (const DetectorTuning& tuning) noexcept
@@ -96,8 +103,13 @@ void Band::setTuning (const DetectorTuning& tuning) noexcept
 
 void Band::reset() noexcept
 {
-    audioState_.fill (SvfState {});
     detector_.reset();
+    resetAudio();
+}
+
+void Band::resetAudio() noexcept
+{
+    audioState_.fill (SvfState {});
     ballistics_.reset();
     audio_.setGainDb (mix_ * params_.gainDb);
 }
