@@ -48,6 +48,7 @@ set(SDEQ_PLUGIN_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/ParameterLayout.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/PluginState.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/KeyProbe.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/editor/BandCard.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/editor/BandMeter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/editor/BandPanel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin/editor/CurveView.cpp

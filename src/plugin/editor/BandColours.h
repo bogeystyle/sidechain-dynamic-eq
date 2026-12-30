@@ -7,7 +7,7 @@
 
 namespace sdeq::ui {
 
-// One colour per band, shared by the curve's markers and the band strips.
+// One colour per band, shared by the curve's markers, the band cards and the panels.
 inline juce::Colour bandColour (std::size_t band)
 {
     static const std::array<juce::Colour, 4> colours { juce::Colour (0xffef5350), juce::Colour (0xffffb74d),

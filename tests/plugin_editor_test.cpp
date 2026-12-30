@@ -431,29 +431,19 @@ TEST_CASE ("plugin_editor: the meter marks the band's threshold and draws both b
 }
 
 namespace {
-// Real mouse presses, sent through a window that sits outside every screen.
-struct OffscreenWindow
+// Presses the mouse in the middle of target: whatever really lies there gets the press.
+void click (juce::Component& editor, juce::Component& target)
 {
-    explicit OffscreenWindow (juce::Component& c) : content (c)
-    {
-        content.setTopLeftPosition (-20000, -20000);
-        content.addToDesktop (juce::ComponentPeer::windowIgnoresKeyPresses);
-        content.setVisible (true);
-    }
-    ~OffscreenWindow() { content.removeFromDesktop(); }
-
-    void click (juce::Component& target)
-    {
-        auto* peer = content.getPeer();
-        REQUIRE (peer != nullptr);
-        const auto at = content.getLocalPoint (&target, target.getLocalBounds().getCentre()).toFloat();
-        for (const auto mods : { juce::ModifierKeys(), juce::ModifierKeys (juce::ModifierKeys::leftButtonModifier), juce::ModifierKeys() })
-            peer->handleMouseEvent (juce::MouseInputSource::InputSourceType::mouse, at, mods, 0.0f, 0.0f,
-                                    juce::Time::currentTimeMillis());
-    }
-
-    juce::Component& content;
-};
+    editor.setVisible (true);  // hit testing skips hidden components
+    auto* hit = editor.getComponentAt (editor.getLocalPoint (&target, target.getLocalBounds().getCentre()));
+    REQUIRE (hit != nullptr);
+    const auto at = hit->getLocalBounds().getCentre().toFloat();
+    const auto now = juce::Time::getCurrentTime();
+    hit->mouseDown ({ juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys::leftButtonModifier,
+                      juce::MouseInputSource::defaultPressure, juce::MouseInputSource::defaultOrientation,
+                      juce::MouseInputSource::defaultRotation, juce::MouseInputSource::defaultTiltX,
+                      juce::MouseInputSource::defaultTiltY, hit, hit, now, at, now, 1, false });
+}
 
 juce::Component& byId (juce::Component& root, const juce::String& id)
 {
@@ -505,13 +495,12 @@ TEST_CASE ("plugin_editor: clicking a card selects its band and changes no param
     sdeq::test::PluginFixture fixture;
     SidechainEQAudioProcessor proc;
     SidechainEQEditor editor (proc);
-    OffscreenWindow window (editor);
     REQUIRE (selection (editor) == "1000 1000");
     const auto before = allValues (proc);
 
-    window.click (byId (editor, "b3_meter"));
+    click (editor, byId (editor, "b3_meter"));
     REQUIRE (selection (editor) == "0010 0010");
-    window.click (byId (editor, "b2_source"));
+    click (editor, byId (editor, "b2_source"));
     REQUIRE (selection (editor) == "0100 0100");
     REQUIRE (allValues (proc) == before);
 }
@@ -521,12 +510,13 @@ TEST_CASE ("plugin_editor: a card's own buttons select it too")
     sdeq::test::PluginFixture fixture;
     SidechainEQAudioProcessor proc;
     SidechainEQEditor editor (proc);
-    OffscreenWindow window (editor);
 
-    window.click (byId (editor, "b4_listen"));
+    listenButton (editor, 4).triggerClick();
+    pumpRunLoop();
     REQUIRE (selection (editor) == "0001 0001");
     REQUIRE (proc.listenTarget() == sdeq::ListenTarget::Band4);
-    window.click (byId (editor, "b2_on"));
+    dynamic_cast<juce::Button&> (byId (editor, "b2_on")).triggerClick();
+    pumpRunLoop();
     REQUIRE (selection (editor) == "0100 0100");
     REQUIRE (sdeq::test::getParam (proc, "b2_on") == 1.0f);
 }

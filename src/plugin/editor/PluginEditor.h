@@ -8,10 +8,11 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "plugin/PluginProcessor.h"
+#include "plugin/editor/BandCard.h"
 #include "plugin/editor/BandPanel.h"
 #include "plugin/editor/CurveView.h"
 
-// The editor: top row, static curve, four band strips. Parameters are
+// The editor: top row, curve, four band cards and the selected band's controls. Parameters are
 // bound through attachments only; nothing here touches the audio thread. Listen and Delta last
 // only as long as the window: destroying the editor turns them off.
 class SidechainEQEditor : public juce::AudioProcessorEditor,
@@ -33,6 +34,7 @@ private:
     void timerCallback() override;
     void toggleTarget (sdeq::ListenTarget target);
     void showListenTarget();
+    void selectBand (int band0to3);
     void showMeters();
 
     SidechainEQAudioProcessor& processor_;
@@ -46,7 +48,8 @@ private:
     juce::ComboBox monitorCombo_;
     juce::TextButton deltaButton_ { "Delta" };
     CurveView curve_;
-    std::array<std::unique_ptr<BandPanel>, 4> strips_;
+    std::array<std::unique_ptr<BandCard>, 4> cards_;
+    std::array<std::unique_ptr<BandPanel>, 4> panels_;  // all bound; one is visible
     // Declared last so the attachments go before the controls they bind.
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> bypassAttachment_;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> outputGainAttachment_;
