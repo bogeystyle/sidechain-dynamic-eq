@@ -133,6 +133,20 @@ void SidechainEQAudioProcessor::updateListen (bool snap) noexcept
     engine_.setTapBand (sdeq::tapBandFor (listen_.source()));
 }
 
+void SidechainEQAudioProcessor::collectMeters (sdeq::MeterValues& peaks) const noexcept
+{
+    for (int b = 0; b < sdeq::params::kNumBands; ++b)
+    {
+        const auto& band = engine_.band (b);
+        auto& peak = peaks[static_cast<std::size_t> (b)];
+        // An idle band's detector is stopped and keeps its last level, so it is not read.
+        if (band.active() || b == engine_.tapBand())
+            peak.keyLevelDb = std::max (peak.keyLevelDb, static_cast<float> (band.levelDb()));
+        if (band.active())
+            peak.reductionDb = std::max (peak.reductionDb, static_cast<float> (band.reductionDb()));
+    }
+}
+
 void SidechainEQAudioProcessor::captureDelta (const float* const* processed, int numMain, int numSamples) noexcept
 {
     // A mono track fills both sides, as a mono key does, so tapSample's average is exact.
@@ -235,10 +249,17 @@ void SidechainEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
         keyProbe_->noteBlockTime (static_cast<std::int64_t> (now), threshold);
     }
 
-    // Before anything overwrites main.
+    // This and the feeds below come before anything overwrites main.
     keyProbe_->publish (sdeq::classifyKey (numKey > 0 ? keyBase : nullptr, numKey, mainBase, numMain, numSamples),
                        scBus != nullptr && scBus->isEnabled(), numKey, numMain,
                        bypassParam_->load (std::memory_order_relaxed) >= 0.5f);
+
+    const bool feedReader = uiBus_.readerActive();
+    if (feedReader)
+    {
+        uiBus_.input.push (mainBase, numMain, numSamples);
+        uiBus_.sidechain.push (keyBase, numKey, numSamples);
+    }
 
     const float monitor = monitorParam_->load (std::memory_order_relaxed);
     const auto monitorMode = monitor >= 1.5f   ? sdeq::MonitorMode::MainPlusSidechain
@@ -250,6 +271,7 @@ void SidechainEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
 
     // Chunks end on the 16-sample control grid, which is anchored to a counter carried across
     // blocks: the same samples see the same parameters whatever the host's block boundaries are.
+    sdeq::MeterValues meters;
     int done = 0;
     while (done < numSamples)
     {
@@ -276,6 +298,7 @@ void SidechainEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
         const float* const* key = numKey > 0 ? keyPtrs.data() : nullptr;
         const std::array<float*, kMaxCh> tapPtrs { tap_[0].data(), tap_[1].data() };
         engine_.process (mainPtrs.data(), numMain, key, numKey, len, nullptr, tapPtrs.data());
+        collectMeters (meters);
         if (listen_.source() == sdeq::ListenTarget::Delta)
             captureDelta (mainPtrs.data(), numMain, len);
         sdeq::applyMonitor (monitorMode, mainPtrs.data(), numMain, key, numKey, len);
@@ -309,6 +332,9 @@ void SidechainEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
 
         done += len;
     }
+    uiBus_.publishMeters (meters);
+    if (feedReader)
+        uiBus_.output.push (mainBase, numMain, numSamples);
 }
 
 // Message thread only (hosts call these there); logging here is safe, unlike in processBlock.

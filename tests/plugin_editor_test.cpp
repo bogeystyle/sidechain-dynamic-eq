@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <array>
 
+#include "plugin/editor/BandMeter.h"
 #include "plugin/editor/BandStrip.h"
 #include "plugin/editor/CurveView.h"
 #include "plugin/editor/PluginEditor.h"
@@ -106,7 +107,7 @@ TEST_CASE ("plugin_editor: curve view treats sample rate 0 as 48 kHz")
     }
 }
 
-TEST_CASE ("plugin_editor: createEditor returns a 960 x 600 SidechainEQEditor")
+TEST_CASE ("plugin_editor: createEditor returns a 960 x 626 SidechainEQEditor")
 {
     sdeq::test::PluginFixture fixture;
     SidechainEQAudioProcessor proc;
@@ -114,7 +115,7 @@ TEST_CASE ("plugin_editor: createEditor returns a 960 x 600 SidechainEQEditor")
     auto* editor = dynamic_cast<SidechainEQEditor*> (ed.get());
     REQUIRE (editor != nullptr);
     REQUIRE (editor->getWidth() == 960);
-    REQUIRE (editor->getHeight() == 600);
+    REQUIRE (editor->getHeight() == 626);
     REQUIRE (! editor->isResizable());
 }
 
@@ -339,4 +340,93 @@ TEST_CASE ("plugin_editor: Delta and the Listen buttons replace each other")
     pumpRunLoop();
     REQUIRE (proc.listenTarget() == ListenTarget::Off);
     REQUIRE_FALSE (delta->getToggleState());
+}
+
+TEST_CASE ("plugin_editor: Key falls steadily, Cut shows the real cut, and both empty when playback stops")
+{
+    sdeq::test::PluginFixture fixture;
+    BandMeter meter (juce::Colours::white);
+    constexpr double frame = 1.0 / 30.0;
+    meter.update ({ -12.0f, 6.0f }, true, frame);
+    REQUIRE (meter.keyLevelDb() == -12.0f);
+    REQUIRE (meter.cutDb() == 6.0f);
+
+    meter.update ({ -60.0f, 0.5f }, true, 0.1);  // Key: 20 dB per second
+    REQUIRE (meter.keyLevelDb() == Catch::Approx (-14.0f));
+    REQUIRE (meter.cutDb() == 0.5f);  // no second release on top of the band's own
+    meter.update ({ -5.0f, 8.0f }, true, frame);
+    REQUIRE (meter.keyLevelDb() == -5.0f);
+    REQUIRE (meter.cutDb() == 8.0f);
+
+    // A block longer than a screen frame is not a stop: the bars hold.
+    meter.update ({}, false, 0.1);
+    REQUIRE (meter.cutDb() == 8.0f);
+    for (double t = 0.1; t < 0.5; t += frame)
+        meter.update ({}, false, frame);
+    REQUIRE (meter.keyLevelDb() == -120.0f);
+    REQUIRE (meter.cutDb() == 0.0f);
+}
+
+TEST_CASE ("plugin_editor: the meters follow the audio")
+{
+    using namespace sdeq::test;
+    PluginFixture fixture;
+    SidechainEQAudioProcessor proc;
+    setLayout (proc, juce::AudioChannelSet::stereo(), juce::AudioChannelSet::disabled());
+    setParam (proc, ids::bandParamId (2, ids::kOn), 1.0f);
+    setParam (proc, ids::bandParamId (2, ids::kThresh), -60.0f);
+    prepareProcessor (proc, 48000.0, 480);
+    const Planar audio (2, std::vector<float> (4800, 0.0f));
+    auto loud = audio;
+    for (auto& ch : loud)
+        for (std::size_t i = 0; i < ch.size(); ++i)
+            ch[i] = 0.5f * std::sin (0.327f * static_cast<float> (i));  // 2.5 kHz, band 3's frequency
+
+    processInBlocks (proc, loud, 480);  // before the window opens: must not flash up later
+    SidechainEQEditor editor (proc);
+    const auto meter = [&] (int band1to4) -> BandMeter&
+    {
+        auto* m = dynamic_cast<BandMeter*> (findDescendantWithID (editor, "b" + juce::String (band1to4) + "_meter"));
+        REQUIRE (m != nullptr);
+        return *m;
+    };
+    pumpRunLoop();
+    REQUIRE (meter (3).cutDb() == 0.0f);
+
+    processInBlocks (proc, loud, 480);
+    pumpRunLoop();
+    REQUIRE (meter (3).keyLevelDb() > -30.0f);
+    REQUIRE (meter (3).cutDb() > 1.0f);
+    REQUIRE (meter (1).keyLevelDb() == -120.0f);
+}
+
+TEST_CASE ("plugin_editor: the meter marks the band's threshold and draws both bars")
+{
+    sdeq::test::PluginFixture fixture;
+    const auto draw = [] (float threshold, sdeq::BandMeterValues values)
+    {
+        BandMeter meter (juce::Colours::red);
+        meter.setSize (228, 26);
+        meter.setThresholdDb (threshold);
+        meter.update (values, true, 0.03);
+        return meter.createComponentSnapshot (meter.getLocalBounds(), true, 1.0f);
+    };
+    const auto differs = [] (const juce::Image& a, const juce::Image& b, int fromY, int toY)
+    {
+        for (int y = fromY; y < toY; ++y)
+            for (int x = 0; x < a.getWidth(); ++x)
+                if (a.getPixelAt (x, y) != b.getPixelAt (x, y))
+                    return true;
+        return false;
+    };
+    const auto idle = draw (-30.0f, {});
+    const auto moved = draw (-50.0f, {});
+    const auto key = draw (-30.0f, { -10.0f, 0.0f });
+    const auto cut = draw (-30.0f, { -120.0f, 12.0f });
+    REQUIRE (differs (idle, moved, 0, 13));
+    REQUIRE_FALSE (differs (idle, moved, 13, 26));
+    REQUIRE (differs (idle, key, 0, 13));
+    REQUIRE_FALSE (differs (idle, key, 13, 26));
+    REQUIRE (differs (idle, cut, 13, 26));
+    REQUIRE_FALSE (differs (idle, cut, 0, 13));
 }

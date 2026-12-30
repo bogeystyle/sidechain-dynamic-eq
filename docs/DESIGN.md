@@ -17,7 +17,8 @@ Each band's Listen button plays what that band's detector hears: the key signal 
 
 - **The real signal, not a copy.** The sound comes from the detector itself, so what you hear is what the band reacts to. It works with the band off, so you can find the range first.
 - **No clicks.** Switching fades to silence in 5 ms, swaps the source, then fades back in. The detector keeps running if you turn the band on or change its key while listening.
-- **It can't be left on by mistake.** Listen isn't a parameter and isn't saved. A reopened project always plays the full track, closing the plugin window turns Listen off, and offline renders ignore it.
+- **It is temporary.** Listen isn't a parameter and isn't saved, so a reopened project always plays the full track. Closing the plugin window turns it off. Hiding the windows in Logic (V) doesn't, because the window still exists.
+- **Turn it off before a real-time bounce.** That kind of bounce records what you hear. Offline renders ignore Listen when the host reports them as offline; automated tests cover that, but it hasn't been tried in Logic.
 - **Monitor and Output Gain don't affect it.** Bypass overrides it.
 
 ## Delta
@@ -28,6 +29,19 @@ Delta plays only what the EQ changes: the input minus the processed signal. If n
 - **Taken before Monitor and Output Gain.** Neither changes it. Otherwise 1 dB of output gain would fill Delta with the whole track.
 - **A boost plays upside down.** Delta is what was taken away, so what a boost adds has its polarity flipped. It sounds the same on its own.
 - **It shares Listen's switch.** Only one of the two plays at a time, with the same fade, and the same rules for saving, closing the window, offline renders and Bypass.
+
+## Meters and the feed to the window
+
+Each band has two live bars. **Key** is the level its detector hears, with a mark at Threshold. **Cut** is how many dB the band is ducking.
+
+The audio thread must never wait for the window, so the two share only atomics and lock-free queues:
+
+- **Meters keep the highest value since the window last looked.** At a 64-sample buffer the window sees one block in about 25, so showing only the latest one would miss short cuts.
+- **Cut has no smoothing of its own.** It moves with the band's real attack and release, so a fast release looks fast.
+- **Samples for a later spectrum display are dropped, not waited for,** when their queue is full. A gap in a picture is harmless and a late audio block is not. Dropped samples are counted.
+- **Nothing is queued without a reader.** No display uses these queues yet, so today they cost one check per block.
+
+Tests run a real reader against a real writer and account for every sample. The same tests ran clean under ThreadSanitizer.
 
 ## Decisions
 

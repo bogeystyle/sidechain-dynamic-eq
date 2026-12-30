@@ -11,6 +11,7 @@
 #include "plugin/ListenStage.h"
 #include "plugin/ParameterLayout.h"
 #include "plugin/Smoothing.h"
+#include "plugin/UiBus.h"
 
 class SidechainEQAudioProcessor : public juce::AudioProcessor
 {
@@ -57,6 +58,9 @@ public:
     // it. Not for the audio thread, because a change is logged.
     void setListenTarget (sdeq::ListenTarget target) noexcept;
     sdeq::ListenTarget listenTarget() const noexcept { return listenRequest_.load (std::memory_order_relaxed); }
+
+    // Meter data for the editor.
+    sdeq::UiBus& uiBus() noexcept { return uiBus_; }
 
     // Starts logging what the host routes into the sidechain (message thread). Only the plugin
     // entry point calls it, so offline tests run without a logger.
@@ -120,6 +124,8 @@ private:
 
     // Reads the listen request once per tick; snap = switch instantly (first tick).
     void updateListen (bool snap) noexcept;
+    // Raises the block's meter values to the engine's current ones (once per chunk).
+    void collectMeters (sdeq::MeterValues& peaks) const noexcept;
     // Fills the tap with dry input minus the engine's output, for Delta.
     void captureDelta (const float* const* processed, int numMain, int numSamples) noexcept;
     // The listened-to sample for a main channel, from the tap.
@@ -129,6 +135,8 @@ private:
     std::array<std::array<float, kControlInterval>, sdeq::dsp::DynamicEqEngine::kMaxChannels> tap_ {};
     std::atomic<sdeq::ListenTarget> listenRequest_ { sdeq::ListenTarget::Off };
     static_assert (std::atomic<sdeq::ListenTarget>::is_always_lock_free);
+
+    sdeq::UiBus uiBus_;
 
     std::shared_ptr<sdeq::KeyProbe> keyProbe_ { std::make_shared<sdeq::KeyProbe>() };  // allocated at construction, never on the audio thread
     std::unique_ptr<sdeq::KeyProbeLogger> probeLogger_;  // shares keyProbe_; may outlive the processor (see destructor)

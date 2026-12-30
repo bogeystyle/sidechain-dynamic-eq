@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
 #include <memory>
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -29,11 +30,14 @@ public:
 private:
     // The processor owns the listen target and can drop it by itself (a loaded project), so the
     // buttons follow it.
-    void timerCallback() override { showListenTarget(); }
+    void timerCallback() override;
     void toggleTarget (sdeq::ListenTarget target);
     void showListenTarget();
+    void showMeters();
 
     SidechainEQAudioProcessor& processor_;
+    std::uint64_t meteredBlocks_ { 0 };
+    double lastMeterMs_ { 0.0 };
     juce::LookAndFeel_V4 lookAndFeel_ { juce::LookAndFeel_V4::getDarkColourScheme() };
     juce::ToggleButton bypassButton_;
     juce::Label outputGainLabel_;
