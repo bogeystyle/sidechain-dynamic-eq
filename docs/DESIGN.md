@@ -43,6 +43,18 @@ The audio thread must never wait for the window, so the two share only atomics a
 
 Tests run a real reader against a real writer and account for every sample. The same tests ran clean under ThreadSanitizer.
 
+## Sidechain status
+
+With Side Chain set to None, Logic doesn't send silence: it sends the track's own audio. A band set to External then ducks to its own track, and nothing on screen says why. So the window compares the two signals and shows the answer.
+
+- **Not connected:** the key matched the track sample for sample for 0.3 seconds, or there is no key at all. One odd block can't flip it.
+- **Connected:** the key differs from the track. This shows at once.
+- **Silence proves nothing.** The status holds its last answer while both signals are silent, while playback is stopped, and while a connected vocal rests.
+- **It warns only when it matters.** The text turns amber when a band is on, set to External, and has no sidechain to hear.
+- **It only informs.** It never changes what a band listens to.
+
+The exact match has not been confirmed in Logic yet for mono tracks or behind another effect. The [checklist](LOGIC-TESTING.md) covers both.
+
 ## Decisions
 
 | Decision | Why |

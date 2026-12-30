@@ -124,6 +124,23 @@ TEST_CASE ("plugin_keyprobe: the key is compared with the main input, not the pr
     REQUIRE (proc.keyProbe().snapshot().state == KeyState::IdenticalToMain);
 }
 
+TEST_CASE ("plugin_keyprobe: a silent key says whether the track was silent too")
+{
+    PluginFixture fx;
+    SidechainEQAudioProcessor proc;
+    setLayout (proc, juce::AudioChannelSet::stereo(), juce::AudioChannelSet::stereo());
+    prepareProcessor (proc, 48000.0, 480);
+    const Planar silence (4, std::vector<float> (480, 0.0f));
+    Planar in = silence;
+    in[1][479] = 0.001f;  // one sample, on the right, at the very end
+    processInBlocks (proc, in, 480);
+    REQUIRE (proc.keyProbe().snapshot().state == KeyState::Silent);
+    REQUIRE_FALSE (proc.keyProbe().snapshot().mainSilent);
+    processInBlocks (proc, silence, 480);
+    REQUIRE (proc.keyProbe().snapshot().state == KeyState::Silent);
+    REQUIRE (proc.keyProbe().snapshot().mainSilent);
+}
+
 TEST_CASE ("plugin_keyprobe: bypassed blocks are counted")
 {
     PluginFixture fx;
