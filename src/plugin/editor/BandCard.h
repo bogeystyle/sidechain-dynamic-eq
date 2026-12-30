@@ -31,6 +31,8 @@ public:
     // Shows one meter reading and the band's current threshold, type and key source.
     void update (const sdeq::BandMeterValues& values, bool hasNewData, double seconds, bool sidechainMissing);
 
+    float cutDb() const noexcept { return meter_.cutDb(); }  // as shown
+
     // On, set to the sidechain, but there is none to hear.
     bool needsSidechain() const noexcept { return needsSidechain_; }
 

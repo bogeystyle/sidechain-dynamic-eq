@@ -20,6 +20,10 @@ public:
     // The same numbers paint() draws.
     double responseDbAt (double freqHz) const;
 
+    double liveResponseDbAt (double freqHz) const { return responseDbAt (freqHz); }
+    void setReductions (const std::array<double, 4>&) {}
+    void setSelectedBand (int) {}
+
     void paint (juce::Graphics&) override;
 
 private:

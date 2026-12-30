@@ -5,10 +5,12 @@
 
 #include <array>
 #include <cmath>
+#include <vector>
 
 #include "dsp/EqResponse.h"
 #include "dsp/Svf.h"
 #include "plugin/ParamMap.h"
+#include "plugin/editor/KnobScale.h"
 
 namespace sdeq {
 
@@ -45,6 +47,24 @@ inline CurveBand toCurveBand (const BandParamValues& v) noexcept
 {
     const auto p = toBandParams (v);
     return { p.enabled, p.type, p.freqHz, p.q, p.gainDb };
+}
+
+inline std::array<CurveBand, 4> withReductions (std::array<CurveBand, 4> bands, const std::array<double, 4>&) noexcept
+{
+    return bands;
+}
+
+struct CurvePoint
+{
+    double x, db;
+};
+
+inline std::vector<CurvePoint> curvePoints (const std::array<CurveBand, 4>& bands, double sampleRate, double width)
+{
+    std::vector<CurvePoint> points;
+    for (double x = 0.0; x <= width; x += 2.0)
+        points.push_back ({ x, combinedResponseDb (bands, sampleRate, ui::kFrequencyScale.toValue (x / width)) });
+    return points;
 }
 
 } // namespace sdeq

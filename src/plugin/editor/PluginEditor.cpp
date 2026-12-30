@@ -62,6 +62,7 @@ SidechainEQEditor::SidechainEQEditor (SidechainEQAudioProcessor& p)
     sidechainLabel_.setFont (juce::FontOptions (14.0f));
     addAndMakeVisible (sidechainLabel_);
 
+    curve_.setComponentID ("curve");
     addAndMakeVisible (curve_);
     int firstOn = ids::kNumBands;
     for (int b = 0; b < ids::kNumBands; ++b)
