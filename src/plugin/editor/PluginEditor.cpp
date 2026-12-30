@@ -1,6 +1,7 @@
 #include "plugin/editor/PluginEditor.h"
 
 #include "plugin/ParameterLayout.h"
+#include "plugin/editor/BandColours.h"
 #include "plugin/editor/SliderText.h"
 
 namespace ids = sdeq::params;
@@ -46,12 +47,18 @@ SidechainEQEditor::SidechainEQEditor (SidechainEQAudioProcessor& p)
     addAndMakeVisible (monitorCombo_);
     monitorAttachment_ = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (apvts, monitorId, monitorCombo_);
 
+    deltaButton_.setComponentID ("delta");
+    deltaButton_.setColour (juce::TextButton::buttonOnColourId, sdeq::ui::curveColour());
+    deltaButton_.setColour (juce::TextButton::textColourOnId, juce::Colours::black);
+    deltaButton_.onClick = [this] { toggleTarget (sdeq::ListenTarget::Delta); };
+    addAndMakeVisible (deltaButton_);
+
     addAndMakeVisible (curve_);
     for (int b = 0; b < ids::kNumBands; ++b)
     {
         auto& strip = strips_[static_cast<std::size_t> (b)];
         strip = std::make_unique<BandStrip> (apvts, b);
-        strip->onListenClicked = [this, b] { toggleListen (b); };
+        strip->onListenClicked = [this, b] { toggleTarget (static_cast<sdeq::ListenTarget> (b + 1)); };
         addAndMakeVisible (*strip);
     }
 
@@ -67,16 +74,17 @@ SidechainEQEditor::~SidechainEQEditor()
     setLookAndFeel (nullptr);
 }
 
-void SidechainEQEditor::toggleListen (int band)
+void SidechainEQEditor::toggleTarget (sdeq::ListenTarget target)
 {
-    const auto target = static_cast<sdeq::ListenTarget> (band + 1);
     processor_.setListenTarget (processor_.listenTarget() == target ? sdeq::ListenTarget::Off : target);
     showListenTarget();
 }
 
 void SidechainEQEditor::showListenTarget()
 {
-    const int listening = sdeq::tapBandFor (processor_.listenTarget());
+    const auto target = processor_.listenTarget();
+    deltaButton_.setToggleState (target == sdeq::ListenTarget::Delta, juce::dontSendNotification);
+    const int listening = sdeq::tapBandFor (target);
     for (int b = 0; b < ids::kNumBands; ++b)
         strips_[static_cast<std::size_t> (b)]->setListening (b == listening);
 }
@@ -106,7 +114,9 @@ void SidechainEQEditor::resized()
     outputGainSlider_.setBounds (top.removeFromLeft (170));
     top.removeFromLeft (20);
     monitorLabel_.setBounds (top.removeFromLeft (60));
-    monitorCombo_.setBounds (top.removeFromLeft (160).withTrimmedTop (8).withTrimmedBottom (8));
+    monitorCombo_.setBounds (top.removeFromLeft (160).reduced (0, 8));
+    top.removeFromLeft (20);
+    deltaButton_.setBounds (top.removeFromLeft (80).reduced (0, 8));
 
     area.removeFromTop (4);
     curve_.setBounds (area.removeFromTop (kCurveHeight));

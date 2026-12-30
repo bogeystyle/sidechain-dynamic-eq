@@ -51,7 +51,8 @@ public:
 
     juce::AudioProcessorValueTreeState& getAPVTS() noexcept { return apvts_; }
 
-    // Plays what one band's detector hears instead of the normal output. Never a parameter and
+    // Plays what one band's detector hears, or only what the EQ changes (Delta), instead of the
+    // normal output. Never a parameter and
     // never saved: a new processor and every loaded state start at Off, and offline renders ignore
     // it. Not for the audio thread, because a change is logged.
     void setListenTarget (sdeq::ListenTarget target) noexcept;
@@ -119,6 +120,8 @@ private:
 
     // Reads the listen request once per tick; snap = switch instantly (first tick).
     void updateListen (bool snap) noexcept;
+    // Fills the tap with dry input minus the engine's output, for Delta.
+    void captureDelta (const float* const* processed, int numMain, int numSamples) noexcept;
     // The listened-to sample for a main channel, from the tap.
     double tapSample (int channel, int numMain, int index) const noexcept;
 

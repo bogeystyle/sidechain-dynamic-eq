@@ -1,6 +1,6 @@
 # Testing in Logic
 
-About 25 minutes. You need one project with a vocal, a guitar bus, a kick and a bass.
+About 30 minutes. You need one project with a vocal, a guitar bus, a kick and a bass.
 
 ## Setup
 
@@ -79,6 +79,15 @@ With step 1's setup and the vocal playing:
 5. With Listen on, bounce with Mode set to Offline. **Pass:** the bounce has the normal sound, and
    the log shows `offline=1`.
 
+## Step 8: Delta
+
+With step 1's setup and both tracks playing, on good headphones if possible:
+
+1. Press Delta. **Pass:** you hear only a slice of the guitar around 3 kHz, only while the vocal plays.
+2. Turn Band 3 off. **Pass:** silence, as long as every other band is off or flat.
+3. Turn it back on and switch between Delta and Band 3's Listen. **Pass:** no clicks.
+4. With Delta on, close the plugin window. **Pass:** the normal sound returns.
+
 ## Results
 
 | Step | Pass / fail | Log line or note |
@@ -98,5 +107,9 @@ With step 1's setup and the vocal playing:
 | 7.3 window closed | | |
 | 7.4 reopened | | |
 | 7.5 offline bounce | | |
+| 8.1 Delta | | |
+| 8.2 band off: silence | | |
+| 8.3 no clicks | | |
+| 8.4 window closed | | |
 
 Build tested: ______  Signed off: ______  Date: ______

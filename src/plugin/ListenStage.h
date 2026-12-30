@@ -5,13 +5,14 @@
 
 namespace sdeq {
 
-// What the plugin plays: its normal output, or what one band's detector hears.
-enum class ListenTarget : int { Off = 0, Band1 = 1, Band2 = 2, Band3 = 3, Band4 = 4 };
+// What the plugin plays: its normal output, what one band's detector hears, or only what the EQ
+// changes (input minus processed).
+enum class ListenTarget : int { Off = 0, Band1 = 1, Band2 = 2, Band3 = 3, Band4 = 4, Delta = 5 };
 
 // The engine band to tap for a target, -1 for none.
 inline constexpr int tapBandFor (ListenTarget target) noexcept
 {
-    return target == ListenTarget::Off ? -1 : static_cast<int> (target) - 1;
+    return target >= ListenTarget::Band1 && target <= ListenTarget::Band4 ? static_cast<int> (target) - 1 : -1;
 }
 
 // Switches between sources without a click: 5 ms down to zero, swap, 5 ms back up. The source can

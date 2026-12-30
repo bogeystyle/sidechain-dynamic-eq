@@ -138,7 +138,7 @@ void CurveView::paint (juce::Graphics& g)
         else
             path.lineTo (x, yOf (db));
     }
-    g.setColour (juce::Colour (0xff4fc3f7));
+    g.setColour (sdeq::ui::curveColour());
     g.strokePath (path, juce::PathStrokeType (2.0f));
 
     for (std::size_t b = 0; b < bands.size(); ++b)

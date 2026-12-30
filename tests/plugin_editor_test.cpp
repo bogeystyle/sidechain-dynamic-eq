@@ -296,12 +296,47 @@ TEST_CASE ("plugin_editor: loading a project puts out a lit Listen button")
     REQUIRE (litButtons (editor) == "0000");
 }
 
-TEST_CASE ("plugin_editor: closing the editor turns Listen off")
+TEST_CASE ("plugin_editor: closing the editor turns Listen and Delta off")
 {
     sdeq::test::PluginFixture fixture;
     SidechainEQAudioProcessor proc;
-    std::unique_ptr<juce::AudioProcessorEditor> editor (proc.createEditor());
-    proc.setListenTarget (sdeq::ListenTarget::Band4);
-    editor.reset();
-    REQUIRE (proc.listenTarget() == sdeq::ListenTarget::Off);
+    for (const auto target : { sdeq::ListenTarget::Band4, sdeq::ListenTarget::Delta })
+    {
+        std::unique_ptr<juce::AudioProcessorEditor> editor (proc.createEditor());
+        proc.setListenTarget (target);
+        editor.reset();
+        REQUIRE (proc.listenTarget() == sdeq::ListenTarget::Off);
+    }
+}
+
+TEST_CASE ("plugin_editor: Delta and the Listen buttons replace each other")
+{
+    using sdeq::ListenTarget;
+    sdeq::test::PluginFixture fixture;
+    SidechainEQAudioProcessor proc;
+    SidechainEQEditor editor (proc);
+    auto* delta = dynamic_cast<juce::Button*> (findDescendantWithID (editor, "delta"));
+    REQUIRE (delta != nullptr);
+    REQUIRE_FALSE (delta->getToggleState());
+
+    delta->triggerClick();
+    pumpRunLoop();
+    REQUIRE (proc.listenTarget() == ListenTarget::Delta);
+    REQUIRE (delta->getToggleState());
+    REQUIRE (litButtons (editor) == "0000");
+
+    listenButton (editor, 2).triggerClick();
+    pumpRunLoop();
+    REQUIRE (proc.listenTarget() == ListenTarget::Band2);
+    REQUIRE_FALSE (delta->getToggleState());
+
+    delta->triggerClick();
+    pumpRunLoop();
+    REQUIRE (proc.listenTarget() == ListenTarget::Delta);
+    REQUIRE (litButtons (editor) == "0000");
+
+    delta->triggerClick();
+    pumpRunLoop();
+    REQUIRE (proc.listenTarget() == ListenTarget::Off);
+    REQUIRE_FALSE (delta->getToggleState());
 }

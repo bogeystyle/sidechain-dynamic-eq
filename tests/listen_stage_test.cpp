@@ -101,4 +101,5 @@ TEST_CASE ("listen stage: each target maps to its band")
     REQUIRE (sdeq::tapBandFor (ListenTarget::Off) == -1);
     REQUIRE (sdeq::tapBandFor (ListenTarget::Band1) == 0);
     REQUIRE (sdeq::tapBandFor (ListenTarget::Band4) == 3);
+    REQUIRE (sdeq::tapBandFor (ListenTarget::Delta) == -1);
 }

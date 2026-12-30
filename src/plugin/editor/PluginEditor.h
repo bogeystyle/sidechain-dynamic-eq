@@ -11,8 +11,8 @@
 #include "plugin/editor/CurveView.h"
 
 // The editor: top row, static curve, four band strips. Parameters are
-// bound through attachments only; nothing here touches the audio thread. Listen lasts only as long
-// as the window: destroying the editor turns it off.
+// bound through attachments only; nothing here touches the audio thread. Listen and Delta last
+// only as long as the window: destroying the editor turns them off.
 class SidechainEQEditor : public juce::AudioProcessorEditor,
                           private juce::Timer
 {
@@ -30,7 +30,7 @@ private:
     // The processor owns the listen target and can drop it by itself (a loaded project), so the
     // buttons follow it.
     void timerCallback() override { showListenTarget(); }
-    void toggleListen (int band);
+    void toggleTarget (sdeq::ListenTarget target);
     void showListenTarget();
 
     SidechainEQAudioProcessor& processor_;
@@ -40,6 +40,7 @@ private:
     juce::Slider outputGainSlider_;
     juce::Label monitorLabel_;
     juce::ComboBox monitorCombo_;
+    juce::TextButton deltaButton_ { "Delta" };
     CurveView curve_;
     std::array<std::unique_ptr<BandStrip>, 4> strips_;
     // Declared last so the attachments go before the controls they bind.

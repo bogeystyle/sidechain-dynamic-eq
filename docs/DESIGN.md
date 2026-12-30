@@ -20,6 +20,15 @@ Each band's Listen button plays what that band's detector hears: the key signal 
 - **It can't be left on by mistake.** Listen isn't a parameter and isn't saved. A reopened project always plays the full track, closing the plugin window turns Listen off, and offline renders ignore it.
 - **Monitor and Output Gain don't affect it.** Bypass overrides it.
 
+## Delta
+
+Delta plays only what the EQ changes: the input minus the processed signal. If nothing is cut or boosted, it is silent. It answers "is the ducking hitting the right range, and how hard?" by ear.
+
+- **Exact.** A test compares every sample with the input minus a second plugin's output, and requires them to be bit-identical.
+- **Taken before Monitor and Output Gain.** Neither changes it. Otherwise 1 dB of output gain would fill Delta with the whole track.
+- **A boost plays upside down.** Delta is what was taken away, so what a boost adds has its polarity flipped. It sounds the same on its own.
+- **It shares Listen's switch.** Only one of the two plays at a time, with the same fade, and the same rules for saving, closing the window, offline renders and Bypass.
+
 ## Decisions
 
 | Decision | Why |
