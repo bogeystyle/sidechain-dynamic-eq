@@ -13,7 +13,8 @@ Quit Logic first. In Terminal, from the project folder:
 3. Open Logic. The plugin is Audio Units > Charlie > Sidechain Dynamic EQ. The program name
    shows the build number.
 
-Every band is off by default, so a new instance changes nothing.
+Every band is off by default, so a new instance changes nothing. The tick on a band's card turns it on.
+Click a card to show that band's knobs.
 
 ## Step 1: guitar ducks for the vocal
 
@@ -42,26 +43,28 @@ ratio and max cut as in step 1, attack 5 ms, release 120 ms.
 ## Step 3: automation
 
 Write, then play back, automation for: Band 3 Threshold, Band 3 On, Band 3 Key, Output Gain, Bypass.
-**Pass:** all five play back audibly and the sliders move. No clicks when Band 3 On or Bypass switch.
+**Pass:** all five play back audibly and the controls move (select Band 3's card to see its knobs). No clicks when Band 3 On or Bypass switch.
 
 ## Step 4: save and reopen
 
 Set every band to something non-default. Save the project and note the last `state-save fp=` line.
 Close and reopen the project and note the `state-load fp=` line.
-**Pass:** the two fingerprints match, `ok=1`, and the sliders show your settings. Rounding in the last
+**Pass:** the two fingerprints match, `ok=1`, and the controls show your settings on all four bands. Rounding in the last
 digit changes the fingerprint in a few percent of saves, so if only the fingerprint differs, save and
 reopen once more.
 
-## Step 5: no sidechain source
+## Step 5: sidechain status
 
-Copy the `SDEQ key` line for each case (it appears within a second of pressing play):
+The status is at the top right of the plugin window. Band 3 on, Key = External. Play each case for a few
+seconds. If the status is wrong, copy the `SDEQ key` line from the log.
 
-1. Side Chain = None, stereo track, playing
-2. Side Chain = None, mono track, playing
-3. Side Chain = None, stereo track, while bouncing
-4. Side Chain = a silent track
-
-Also, with Side Chain = None and Band 3 Key = External: the band should react to its own track.
+1. Side Chain = the vocal. **Pass:** "Sidechain connected". It stays while the vocal rests and after you stop.
+2. Side Chain = None, stereo track. **Pass:** within a second it says "No sidechain connected" in amber,
+   Band 3's card says "No sidechain: using own track", and the band reacts to its own track.
+3. Side Chain = None, mono track. **Pass:** the same.
+4. Side Chain = None, with another effect before the plugin. **Pass:** the same.
+5. Side Chain = a track that is silent. Close and reopen the plugin window, then play.
+   **Pass:** "Sidechain silent".
 
 ## Step 6: bypass
 
@@ -111,10 +114,11 @@ With step 1's setup, plugin window open:
 | 2 bass / kick | | |
 | 3 automation | | |
 | 4 save / reopen | | |
-| 5.1 None, stereo | | |
-| 5.2 None, mono | | |
-| 5.3 None, bounce | | |
-| 5.4 silent track | | |
+| 5.1 connected | | |
+| 5.2 None, stereo | | |
+| 5.3 None, mono | | |
+| 5.4 None, after an effect | | |
+| 5.5 silent track | | |
 | 6 plugin Bypass | | |
 | 6 Logic bypass | | |
 | 7.1 Listen | | |
