@@ -32,12 +32,15 @@ void configure (SidechainEQAudioProcessor& p)
     }
 }
 
-// Noise on both tracks; the key plays only in the second half.
-Planar lateKey()
+// Noise on both tracks; the key plays only in the middle third, so the cut both rises and falls.
+Planar keyInTheMiddle()
 {
     auto key = noise (2, 32u, kN);
     for (auto& ch : key)
-        std::fill (ch.begin(), ch.begin() + kN / 2, 0.0f);
+    {
+        std::fill (ch.begin(), ch.begin() + kN / 3, 0.0f);
+        std::fill (ch.begin() + 2 * kN / 3, ch.end(), 0.0f);
+    }
     return join (noise (2, 31u, kN), key);
 }
 
@@ -46,7 +49,7 @@ Planar lateKey()
 TEST_CASE ("plugin_meters: every block reports the engine's highest level and cut")
 {
     PluginFixture fx;
-    const auto audio = lateKey();
+    const auto audio = keyInTheMiddle();
     for (const int blockSize : { 480, 100 })
     {
         CAPTURE (blockSize);
@@ -91,7 +94,7 @@ TEST_CASE ("plugin_meters: every block reports the engine's highest level and cu
                 REQUIRE (reading.bands[b].keyLevelDb == peaks[b].keyLevelDb);
                 REQUIRE (reading.bands[b].reductionDb == peaks[b].reductionDb);
             }
-            if (end <= kN / 2)
+            if (end <= kN / 3)
                 REQUIRE (reading.bands[0].reductionDb == 0.0f);  // the key has not started
             highestCut = std::max (highestCut, reading.bands[0].reductionDb);
         }
@@ -105,7 +108,7 @@ TEST_CASE ("plugin_meters: a band that is off is live only while it is listened 
     SidechainEQAudioProcessor p;
     configure (p);
     prepareProcessor (p, kFs, 480);
-    const auto audio = lateKey();
+    const auto audio = keyInTheMiddle();
     processInBlocks (p, audio, 480);
     auto off = p.uiBus().takeMeters().bands[2];
     REQUIRE (off.keyLevelDb == kFloor);
