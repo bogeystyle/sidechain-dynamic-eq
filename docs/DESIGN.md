@@ -43,6 +43,15 @@ The audio thread must never wait for the window, so the two share only atomics a
 
 Tests run a real reader against a real writer and account for every sample. The same tests ran clean under ThreadSanitizer.
 
+## The curve
+
+The solid line is what the audio gets at this moment. When a band ducks, the line dips, and a dashed line shows the setting it will return to. The numbered points stay at the settings, so they don't move away while you reach for them.
+
+- **It is exact, not an illustration.** A band ducks by lowering the gain of its own filter, so the curve uses the same filter design with the same gain. A test plays tones through the plugin and requires the curve to match the measured gain within 0.2 dB.
+- **It uses the Cut bars' numbers,** so the two always agree and settle together when playback stops.
+- **Sharp peaks keep their height.** At Q 18 a peak is narrower than a pixel, and evenly spaced points cut its top off by up to 5 dB. Extra points now sit around each filter's poles and zeros, spaced by the filter's bandwidth. The worst error over 216 extreme settings is 0.06 dB.
+- **It redraws only when something visibly changed.** With four very sharp bands ducking at once, one frame takes about 3 ms to paint.
+
 ## Sidechain status
 
 With Side Chain set to None, Logic doesn't send silence: it sends the track's own audio. A band set to External then ducks to its own track, and nothing on screen says why. So the window compares the two signals and shows the answer.

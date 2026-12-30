@@ -106,6 +106,16 @@ With step 1's setup, plugin window open:
 3. Stop playback. **Pass:** both bars empty.
 4. Play for a minute with the window open. **Pass:** no dropouts.
 
+## Step 10: the moving curve
+
+With step 1's setup, plugin window open:
+
+1. Play. **Pass:** the curve dips around 3 kHz with the vocal, about as deep as Band 3's Cut value. The
+   dashed line and the numbered points stay still.
+2. Let the vocal rest, then stop playback. **Pass:** both times the curve returns to its setting and the
+   dashed line disappears.
+3. Play for a minute with the window open. **Pass:** no dropouts.
+
 ## Results
 
 | Step | Pass / fail | Log line or note |
@@ -136,5 +146,8 @@ With step 1's setup, plugin window open:
 | 9.2 threshold mark | | |
 | 9.3 empty on stop | | |
 | 9.4 no dropouts | | |
+| 10.1 curve dips | | |
+| 10.2 curve returns | | |
+| 10.3 no dropouts | | |
 
 Build tested: ______  Signed off: ______  Date: ______
