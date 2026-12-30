@@ -5,7 +5,7 @@
 #include "plugin/UiBus.h"
 
 // One band's live meter: "Key" (what the detector hears, with a mark at Threshold) above "Cut".
-// Bars jump up at once and fall steadily.
+// Key jumps up at once and falls steadily. Cut follows the band's real attack and release.
 class BandMeter : public juce::Component
 {
 public:

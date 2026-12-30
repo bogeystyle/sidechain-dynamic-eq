@@ -67,7 +67,8 @@ public:
     }
     bool readerActive() const noexcept { return readerActive_.load (std::memory_order_relaxed); }
 
-    // For a spectrum display: the track before the EQ, what the plugin plays, and the key.
+    // For a spectrum display: the track before the EQ, what the plugin plays, and the key. The three
+    // are not aligned sample for sample, because a reader can attach in the middle of a block.
     SampleFifo input, output, sidechain;
 
 private:

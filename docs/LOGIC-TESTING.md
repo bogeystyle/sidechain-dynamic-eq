@@ -87,6 +87,8 @@ With step 1's setup and both tracks playing, on good headphones if possible:
 2. Turn Band 3 off. **Pass:** silence, as long as every other band is off or flat.
 3. Turn it back on and switch between Delta and Band 3's Listen. **Pass:** no clicks.
 4. With Delta on, close the plugin window. **Pass:** the normal sound returns.
+5. Turn Delta on again and hide the plugin windows (press V). Bring them back, turn it on again, and
+   switch the window from Editor to Controls view. **Pass:** the normal sound returns both times.
 
 ## Step 9: meters
 
@@ -120,6 +122,7 @@ With step 1's setup, plugin window open:
 | 8.2 band off: silence | | |
 | 8.3 no clicks | | |
 | 8.4 window closed | | |
+| 8.5 hidden / Controls view | | |
 | 9.1 meters follow | | |
 | 9.2 threshold mark | | |
 | 9.3 empty on stop | | |

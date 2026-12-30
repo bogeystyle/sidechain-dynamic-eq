@@ -342,7 +342,7 @@ TEST_CASE ("plugin_editor: Delta and the Listen buttons replace each other")
     REQUIRE_FALSE (delta->getToggleState());
 }
 
-TEST_CASE ("plugin_editor: a meter jumps up, falls steadily and empties when playback stops")
+TEST_CASE ("plugin_editor: Key falls steadily, Cut shows the real cut, and both empty when playback stops")
 {
     sdeq::test::PluginFixture fixture;
     BandMeter meter (juce::Colours::white);
@@ -351,9 +351,9 @@ TEST_CASE ("plugin_editor: a meter jumps up, falls steadily and empties when pla
     REQUIRE (meter.keyLevelDb() == -12.0f);
     REQUIRE (meter.cutDb() == 6.0f);
 
-    meter.update ({ -60.0f, 0.0f }, true, 0.1);  // 20 dB per second
+    meter.update ({ -60.0f, 0.5f }, true, 0.1);  // Key: 20 dB per second
     REQUIRE (meter.keyLevelDb() == Catch::Approx (-14.0f));
-    REQUIRE (meter.cutDb() == Catch::Approx (4.0f));
+    REQUIRE (meter.cutDb() == 0.5f);  // no second release on top of the band's own
     meter.update ({ -5.0f, 8.0f }, true, frame);
     REQUIRE (meter.keyLevelDb() == -5.0f);
     REQUIRE (meter.cutDb() == 8.0f);

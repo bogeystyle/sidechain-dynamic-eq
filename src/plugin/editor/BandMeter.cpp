@@ -5,7 +5,7 @@
 #include "plugin/editor/BandColours.h"
 
 namespace {
-constexpr float kFallDbPerSecond = 20.0f;
+constexpr float kKeyFallDbPerSecond = 20.0f;
 constexpr double kStoppedAfterSeconds = 0.3;  // longer than any host's block
 constexpr float kKeyRangeDb = 80.0f;          // -80..0 dB, the Threshold knob's range
 constexpr float kCutRangeDb = 24.0f;          // the Max Cut knob's range
@@ -29,12 +29,17 @@ void BandMeter::update (const sdeq::BandMeterValues& values, bool hasNewData, do
     secondsWithoutData_ = hasNewData ? 0.0 : secondsWithoutData_ + seconds;
     if (secondsWithoutData_ >= kStoppedAfterSeconds)
         shown_ = {};
+    else if (hasNewData)
+    {
+        // Cut is shown as it is: it already moves with the band's own attack and release.
+        shown_.keyLevelDb = std::max (values.keyLevelDb, shown_.keyLevelDb - kKeyFallDbPerSecond * static_cast<float> (seconds));
+        shown_.reductionDb = values.reductionDb;
+    }
     else
     {
-        // Without new data the bars hold: a large host block can last longer than a screen frame.
-        const float fall = hasNewData ? kFallDbPerSecond * static_cast<float> (seconds) : 0.0f;
-        shown_.keyLevelDb = std::max (values.keyLevelDb, shown_.keyLevelDb - fall);
-        shown_.reductionDb = std::max (values.reductionDb, shown_.reductionDb - fall);
+        // The bars hold: a large host block can last longer than a screen frame.
+        shown_.keyLevelDb = std::max (values.keyLevelDb, shown_.keyLevelDb);
+        shown_.reductionDb = std::max (values.reductionDb, shown_.reductionDb);
     }
     refresh();
 }

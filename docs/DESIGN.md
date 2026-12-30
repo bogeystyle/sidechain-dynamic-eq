@@ -17,7 +17,7 @@ Each band's Listen button plays what that band's detector hears: the key signal 
 
 - **The real signal, not a copy.** The sound comes from the detector itself, so what you hear is what the band reacts to. It works with the band off, so you can find the range first.
 - **No clicks.** Switching fades to silence in 5 ms, swaps the source, then fades back in. The detector keeps running if you turn the band on or change its key while listening.
-- **It can't be left on by mistake.** Listen isn't a parameter and isn't saved. A reopened project always plays the full track, closing the plugin window turns Listen off, and offline renders ignore it.
+- **It can't be left on by mistake.** Listen isn't a parameter and isn't saved. A reopened project always plays the full track, closing the plugin window turns Listen off, and offline renders ignore it. A real-time bounce records what you hear, so turn it off first.
 - **Monitor and Output Gain don't affect it.** Bypass overrides it.
 
 ## Delta
@@ -36,6 +36,7 @@ Each band has two live bars. **Key** is the level its detector hears, with a mar
 The audio thread must never wait for the window, so the two share only atomics and lock-free queues:
 
 - **Meters keep the highest value since the window last looked.** At a 64-sample buffer the window sees one block in about 25, so showing only the latest one would miss short cuts.
+- **Cut has no smoothing of its own.** It moves with the band's real attack and release, so a fast release looks fast.
 - **Samples for a later spectrum display are dropped, not waited for,** when their queue is full. A gap in a picture is harmless and a late audio block is not. Dropped samples are counted.
 - **Nothing is queued without a reader.** No display uses these queues yet, so today they cost one check per block.
 
