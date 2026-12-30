@@ -6,6 +6,7 @@
 #include <cstdint>
 
 #include "dsp/DynamicEqEngine.h"
+#include "plugin/SampleFifo.h"
 
 namespace sdeq {
 
@@ -54,6 +55,11 @@ public:
         }
         return reading;
     }
+
+    void setReaderActive (bool) noexcept {}
+    bool readerActive() const noexcept { return false; }
+
+    SampleFifo input, output, sidechain;
 
 private:
     using Values = std::array<std::atomic<float>, dsp::DynamicEqEngine::kNumBands>;

@@ -143,6 +143,30 @@ TEST_CASE ("plugin_rt_safety: no allocations while switching what is listened to
     REQUIRE (total == 0);
 }
 
+TEST_CASE ("plugin_rt_safety: no allocations while feeding a reader, or when the feeds are full")
+{
+    PluginFixture fx;
+    SidechainEQAudioProcessor proc;
+    setLayout (proc, juce::AudioChannelSet::stereo(), juce::AudioChannelSet::stereo());
+    prepareProcessor (proc, 48000.0, 480);
+    enableAllBands (proc);
+    proc.uiBus().setReaderActive (true);
+
+    Planar data (4, std::vector<float> (480, 0.1f));
+    std::vector<float*> ptrs { data[0].data(), data[1].data(), data[2].data(), data[3].data() };
+    juce::AudioBuffer<float> buffer (ptrs.data(), 4, 480);
+    juce::MidiBuffer midi;
+
+    const long start = gAllocCount.load();
+    {
+        NoAllocScope scope;
+        for (int block = 0; block < 200; ++block)  // 96,000 samples into feeds that hold 32,767
+            proc.processBlock (buffer, midi);
+    }
+    REQUIRE (allocationsSince (start) == 0);
+    REQUIRE (proc.uiBus().output.dropped() > 0);
+}
+
 TEST_CASE ("plugin_rt_safety: tick cost")
 {
     PluginFixture fx;

@@ -46,7 +46,7 @@ add_executable(sdeq_plugin_tests plugin_tracer_test.cpp plugin_host_props_test.c
                plugin_params_golden_test.cpp plugin_state_test.cpp
                plugin_smoothing_test.cpp plugin_bypass_gain_test.cpp
                plugin_layout_matrix_test.cpp plugin_nokey_test.cpp plugin_keyprobe_test.cpp plugin_editor_test.cpp
-               plugin_listen_test.cpp plugin_delta_test.cpp plugin_meters_test.cpp)
+               plugin_listen_test.cpp plugin_delta_test.cpp plugin_meters_test.cpp plugin_ui_bus_test.cpp)
 target_compile_definitions(sdeq_plugin_tests PRIVATE SDEQ_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden")
 # Replaces global operator new to count allocations, so it is its own executable.
 add_executable(sdeq_rt_tests alloc_counter.cpp plugin_rt_safety_test.cpp)
