@@ -4,6 +4,7 @@
 
 #include <array>
 #include <complex>
+#include <functional>
 #include <memory>
 
 #include "plugin/editor/BandColours.h"
@@ -137,6 +138,7 @@ TEST_CASE ("plugin_curve: the curve redraws when a cut visibly changes, and only
     curve.setVisible (true);
     int count = 0;
     curve.setCachedComponentImage (new Repaints (count));
+    count = 0;  // installing it repaints once
 
     curve.setReductions ({ 6.0, 0.0, 0.0, 0.0 });
     REQUIRE (count == 1);
@@ -167,24 +169,40 @@ TEST_CASE ("plugin_curve: while a band cuts, the live line dips and the setting 
     REQUIRE_FALSE (same (resting, cutting));
 
     // Beside the band's point, clear of its number.
-    const double hz = 1800.0;
-    const int x = juce::roundToInt (1.0 + 942.0 * sdeq::ui::kFrequencyScale.toProportion (hz));
-    const auto brightest = [&] (const juce::Image& image, double db)
+    const auto setting = [&] (double hz) { return curve.responseDbAt (hz); };
+    const auto live = [&] (double hz) { return curve.liveResponseDbAt (hz); };
+    const auto middle = [&] (double hz) { return 0.5 * (setting (hz) + live (hz)); };
+    REQUIRE (setting (1800.0) - live (1800.0) > 6.0);
+    const int x0 = juce::roundToInt (1.0 + 942.0 * sdeq::ui::kFrequencyScale.toProportion (1800.0));
+    const auto brightest = [&] (const juce::Image& image, const std::function<double (double)>& dbAt)
     {
-        const int y = juce::roundToInt (1.0 + 352.0 * (30.0 - db) / 60.0);
         float most = 0.0f;
-        for (int dx = 0; dx < 14; ++dx)  // longer than a gap in a dashed line
+        for (int x = x0; x < x0 + 14; ++x)  // longer than a gap in a dashed line
+        {
+            const double hz = sdeq::ui::kFrequencyScale.toValue ((x - 0.5) / 942.0);
+            const int y = juce::roundToInt (1.0 + 352.0 * (30.0 - dbAt (hz)) / 60.0);
             for (int dy = -1; dy <= 1; ++dy)
-                most = std::max (most, image.getPixelAt (x + dx, y + dy).getBrightness());
+                most = std::max (most, image.getPixelAt (x, y + dy).getBrightness());
+        }
         return most;
     };
-    const double setting = curve.responseDbAt (hz), live = curve.liveResponseDbAt (hz);
-    REQUIRE (setting - live > 6.0);
     REQUIRE (brightest (cutting, live) > 0.8f);
     REQUIRE (brightest (resting, live) < 0.6f);
     REQUIRE (brightest (cutting, setting) > 0.6f);
-    REQUIRE (brightest (cutting, 0.5 * (setting + live)) < 0.6f);
+    REQUIRE (brightest (cutting, middle) < 0.6f);
 
     curve.setReductions ({});
     REQUIRE (same (draw (curve), resting));
+
+    // A setting changed in the middle of a cut moves the dashed line too.
+    curve.setReductions ({ 0.0, 12.0, 0.0, 0.0 });
+    draw (curve);
+    setParam (p, "b2_gain", 2.0f);
+    const auto moved = draw (curve);
+    CurveView fresh (p.getAPVTS(), [] { return 48000.0; });
+    fresh.setSize (944, 354);
+    fresh.setReductions ({ 0.0, 12.0, 0.0, 0.0 });
+    curve.setSelectedBand (0);  // also refreshes the text, which otherwise waits for the timer
+    REQUIRE (same (draw (curve), draw (fresh)));
+    REQUIRE_FALSE (same (moved, cutting));
 }

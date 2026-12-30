@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdio>
+#include <utility>
 
 #include "dsp/EqResponse.h"
 #include "plugin/CurveModel.h"
@@ -116,9 +118,10 @@ constexpr double kRange = 30.0;
 double hzAt (double x) { return sdeq::ui::kFrequencyScale.toValue (x / kWidth); }
 
 // The largest gap, inside the graph, between the true curve and straight lines from point to point.
-double worstDrawingError (const std::array<CurveBand, 4>& bands)
+double worstDrawingError (const std::array<CurveBand, 4>& bands, double sampleRate = 48000.0)
 {
-    const auto points = sdeq::curvePoints (bands, 48000.0, kWidth);
+    const auto points = sdeq::curvePoints (bands, sampleRate, kWidth);
+    const sdeq::CurveFilters filters (bands, sampleRate);
     const auto shown = [] (double db) { return std::clamp (db, -kRange, kRange); };
     double worst = 0.0;
     std::size_t j = 0;
@@ -129,8 +132,8 @@ double worstDrawingError (const std::array<CurveBand, 4>& bands)
         const auto& a = points[j];
         const auto& b = points[j + 1];
         const double t = (x - a.x) / (b.x - a.x);
-        const double drawn = shown (a.db) + t * (shown (b.db) - shown (a.db));
-        worst = std::max (worst, std::abs (drawn - shown (sdeq::combinedResponseDb (bands, 48000.0, hzAt (x)))));
+        const double drawn = shown (a.db + t * (b.db - a.db));
+        worst = std::max (worst, std::abs (drawn - shown (filters.responseDb (hzAt (x)))));
     }
     return worst;
 }
@@ -142,16 +145,17 @@ TEST_CASE ("curve model: the drawn line stays within 0.25 dB of the true curve")
     for (const auto type : { FilterType::Bell, FilterType::LowShelf, FilterType::HighShelf })
         for (const double q : { 1.0, 6.0, 18.0 })
             for (const double gain : { 24.0, 12.0, -12.0, -24.0 })
-                for (const double hz : { 20.0, 61.3, 1007.0, 9100.0, 20000.0 })
+                for (const auto& [hz, sampleRate] : { std::pair { 20.0, 48000.0 }, std::pair { 61.3, 96000.0 }, std::pair { 1007.0, 48000.0 },
+                                                      std::pair { 9100.0, 44100.0 }, std::pair { 20000.0, 48000.0 }, std::pair { 20000.0, 44100.0 } })
                 {
                     std::array<CurveBand, 4> bands {};
                     bands[1] = { true, type, hz, q, gain };
-                    const double error = worstDrawingError (bands);
-                    CAPTURE (static_cast<int> (type), q, gain, hz, error);
+                    const double error = worstDrawingError (bands, sampleRate);
+                    CAPTURE (static_cast<int> (type), q, gain, hz, sampleRate, error);
                     CHECK (error <= 0.25);
                     worst = std::max (worst, error);
                 }
-    INFO ("worst " << worst);
+    std::printf ("worst drawing error %.3f dB\n", worst);
     CHECK (worst > 0.0);
 }
 

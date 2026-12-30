@@ -119,6 +119,10 @@ void SidechainEQEditor::showMeters()
     const bool sidechainMissing = sidechainStatus_.state() == sdeq::SidechainStatus::State::NotConnected;
     for (std::size_t b = 0; b < cards_.size(); ++b)
         cards_[b]->update (reading.bands[b], hasNewData, seconds, sidechainMissing);
+    // The cuts as the bars show them, so the bars and the curve hold and stop together.
+    std::array<double, ids::kNumBands> cuts {};
+    std::transform (cards_.begin(), cards_.end(), cuts.begin(), [] (const auto& card) { return static_cast<double> (card->cutDb()); });
+    curve_.setReductions (cuts);
     showSidechainStatus();
 }
 
@@ -163,6 +167,7 @@ void SidechainEQEditor::selectBand (int band0to3)
         cards_[static_cast<std::size_t> (b)]->setSelected (b == band0to3);
         panels_[static_cast<std::size_t> (b)]->setVisible (b == band0to3);
     }
+    curve_.setSelectedBand (band0to3);
 }
 
 juce::StringArray SidechainEQEditor::attachedParameterIds() const
