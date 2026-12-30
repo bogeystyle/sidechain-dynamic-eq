@@ -9,12 +9,14 @@
 #include "plugin/ParameterLayout.h"
 #include "plugin/editor/BandColours.h"
 #include "plugin/editor/KnobScale.h"
+#include "plugin/editor/ValueFormat.h"
 
 namespace ids = sdeq::params;
 using sdeq::ui::kFrequencyScale;
 
 namespace {
 constexpr double kRangeDb = 30.0;
+constexpr double kCutStepDb = 0.05;  // a third of a pixel
 } // namespace
 
 CurveView::CurveView (juce::AudioProcessorValueTreeState& apvts, std::function<double()> sampleRate)
@@ -29,7 +31,13 @@ CurveView::CurveView (juce::AudioProcessorValueTreeState& apvts, std::function<d
         r.q = apvts.getRawParameterValue (ids::bandParamId (b, ids::kQ));
         r.gain = apvts.getRawParameterValue (ids::bandParamId (b, ids::kGain));
     }
+    readout_.setComponentID ("curve_readout");
+    readout_.setFont (juce::FontOptions (13.0f));
+    readout_.setJustificationType (juce::Justification::centredRight);
+    readout_.setInterceptsMouseClicks (false, false);
+    addAndMakeVisible (readout_);
     last_ = snapshot();
+    showReadout();
     startTimerHz (30);
 }
 
@@ -69,7 +77,50 @@ std::array<sdeq::CurveBand, 4> CurveView::currentBands() const noexcept
 
 double CurveView::responseDbAt (double freqHz) const
 {
-    return sdeq::combinedResponseDb (currentBands(), sampleRate_ ? sampleRate_() : 0.0, freqHz);
+    return sdeq::combinedResponseDb (currentBands(), sampleRate(), freqHz);
+}
+
+double CurveView::liveResponseDbAt (double freqHz) const
+{
+    return sdeq::combinedResponseDb (sdeq::withReductions (currentBands(), cutsDb_), sampleRate(), freqHz);
+}
+
+void CurveView::setReductions (const std::array<double, 4>& cutsDb)
+{
+    // Rounded, so a cut that only trembles draws nothing and one that ends returns to exactly 0.
+    bool changed = false;
+    for (std::size_t b = 0; b < cutsDb.size(); ++b)
+    {
+        const double cut = raw_[b].on->load() >= 0.5f ? kCutStepDb * std::round (cutsDb[b] / kCutStepDb) : 0.0;
+        changed = changed || std::abs (cut - cutsDb_[b]) > 0.5 * kCutStepDb;
+        cutsDb_[b] = cut;
+    }
+    if (changed)
+        repaint();
+}
+
+void CurveView::setSelectedBand (int band0to3)
+{
+    selected_ = band0to3;
+    showReadout();
+    repaint();
+}
+
+void CurveView::showReadout()
+{
+    using sdeq::ui::formatValue;
+    using sdeq::ui::Unit;
+    const auto& band = raw_[static_cast<std::size_t> (selected_)];
+    readout_.setText ("Band " + juce::String (selected_ + 1) + (band.on->load() >= 0.5f ? "" : " (off)")
+                          + "   " + formatValue (Unit::Hz, band.freq->load())
+                          + "   " + formatValue (Unit::Db, band.gain->load())
+                          + "   Q " + formatValue (Unit::Plain, band.q->load()),
+                      juce::dontSendNotification);
+}
+
+void CurveView::resized()
+{
+    readout_.setBounds (getLocalBounds().reduced (6, 4).removeFromTop (18).removeFromRight (340));
 }
 
 void CurveView::timerCallback()
@@ -81,6 +132,7 @@ void CurveView::timerCallback()
     if (changed)
     {
         last_ = now;
+        showReadout();
         repaint();
     }
 }
@@ -121,33 +173,68 @@ void CurveView::paint (juce::Graphics& g)
     for (const double db : { 20.0, 10.0, 0.0, -10.0, -20.0 })
         g.drawText ((db > 0.0 ? "+" : "") + juce::String (juce::roundToInt (db)) + " dB",
                     juce::Rectangle<float> (area.getX() + 4.0f, yOf (db) - 13.0f, 44.0f, 12.0f), juce::Justification::left);
-    g.drawText ("Static EQ (ducking not shown)", area.reduced (6.0f, 3.0f), juce::Justification::topRight);
 
+    // Beyond +-30 dB a line leaves the graph: clipped, because bending it along the edge would also
+    // bend the last visible piece.
+    g.saveState();
+    g.reduceClipRegion (area.toNearestInt());
     const auto bands = currentBands();
-    const double sr = sampleRate_ ? sampleRate_() : 0.0;
-    juce::Path path;
-    const int steps = std::max (2, juce::roundToInt (area.getWidth() / 2.0f));
-    for (int i = 0; i <= steps; ++i)
+    const auto addLine = [&] (juce::Path& path, const std::vector<sdeq::CurvePoint>& points, bool startNew)
     {
-        const double t = static_cast<double> (i) / static_cast<double> (steps);
-        const double hz = kFrequencyScale.toValue (t);
-        const double db = std::clamp (sdeq::combinedResponseDb (bands, sr, hz), -kRangeDb, kRangeDb);
-        const float x = area.getX() + area.getWidth() * static_cast<float> (t);
-        if (i == 0)
-            path.startNewSubPath (x, yOf (db));
-        else
-            path.lineTo (x, yOf (db));
+        for (const auto& p : points)
+        {
+            const juce::Point<float> at (area.getX() + static_cast<float> (p.x), yOf (p.db));
+            if (std::exchange (startNew, false))
+                path.startNewSubPath (at);
+            else
+                path.lineTo (at);
+        }
+    };
+
+    const auto live = sdeq::curvePoints (sdeq::withReductions (bands, cutsDb_), sampleRate(), area.getWidth());
+    juce::Path liveLine;
+    addLine (liveLine, live, true);
+    if (std::any_of (cutsDb_.begin(), cutsDb_.end(), [] (double cut) { return cut > 0.0; }))
+    {
+        if (const auto now = snapshot(); setting_.madeFrom != now || ! juce::exactlyEqual (setting_.width, area.getWidth()))
+        {
+            setting_ = { now, area.getWidth(), sdeq::curvePoints (bands, sampleRate(), area.getWidth()), {} };
+            std::reverse (setting_.points.begin(), setting_.points.end());
+            juce::Path line;
+            addLine (line, setting_.points, true);
+            const float dashes[] { 5.0f, 4.0f };
+            juce::PathStrokeType (1.5f).createDashedStroke (setting_.dashes, line, dashes, 2);
+        }
+
+        auto between = liveLine;
+        addLine (between, setting_.points, false);
+        between.closeSubPath();
+        g.setColour (sdeq::ui::curveColour().withAlpha (0.18f));
+        g.fillPath (between);
+
+        g.setColour (juce::Colours::white.withAlpha (0.75f));
+        g.fillPath (setting_.dashes);
     }
     g.setColour (sdeq::ui::curveColour());
-    g.strokePath (path, juce::PathStrokeType (2.0f));
+    g.strokePath (liveLine, juce::PathStrokeType (2.0f));
+    g.restoreState();
 
-    for (std::size_t b = 0; b < bands.size(); ++b)
+    // The points stay at the settings while the curve moves. The selected one is drawn last, on top.
+    for (std::size_t i = 1; i <= bands.size(); ++i)
     {
-        if (! bands[b].on)
-            continue;
+        const auto b = (static_cast<std::size_t> (selected_) + i) % bands.size();
+        const bool selected = static_cast<int> (b) == selected_;
         const double hz = std::clamp (bands[b].freqHz, kFrequencyScale.lo, kFrequencyScale.hi);
         const double db = std::clamp (sdeq::markerDb (bands[b]), -kRangeDb, kRangeDb);
-        g.setColour (sdeq::ui::bandColour (b));
-        g.fillEllipse (xOf (hz) - 5.0f, yOf (db) - 5.0f, 10.0f, 10.0f);
+        const float radius = selected ? 10.0f : 7.5f;
+        const auto circle = juce::Rectangle<float> (2.0f * radius, 2.0f * radius).withCentre ({ xOf (hz), yOf (db) });
+        const auto colour = sdeq::ui::bandColour (b);
+        g.setColour (bands[b].on ? colour : juce::Colour (0xff15171a));
+        g.fillEllipse (circle);
+        g.setColour (bands[b].on && selected ? juce::Colours::white : colour);
+        g.drawEllipse (circle, 1.5f);
+        g.setColour (bands[b].on ? juce::Colours::black : colour);
+        g.setFont (juce::FontOptions (selected ? 13.0f : 11.0f, juce::Font::bold));
+        g.drawText (juce::String (b + 1), circle, juce::Justification::centred);
     }
 }

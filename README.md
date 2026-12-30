@@ -4,7 +4,7 @@
 
 A dynamic EQ for Logic Pro that fixes frequency masking. Each of its four bands can listen to **another track** through Logic's Side Chain menu, and cuts only while that track has energy in the band's own frequency range. Duck 2-4 kHz on a guitar bus while the vocal sings, or 60-120 Hz on a bass each time the kick hits, and leave everything else alone.
 
-![The plugin's editor: a large EQ curve, four band cards with live meters, and one row of knobs for the selected band](docs/images/editor.png)
+![The plugin's editor: an EQ curve dipping below its dashed setting while two bands duck, four band cards with live meters, and one row of knobs for the selected band](docs/images/editor.png)
 
 Audio Unit (AUv2), C++20 and JUCE 9, Apple Silicon.
 
@@ -21,6 +21,7 @@ Audio Unit (AUv2), C++20 and JUCE 9, Apple Silicon.
 - **Same sound at any buffer size:** parameters update on a fixed 16-sample grid, and output is bit-identical at block sizes from 1 to 4096.
 - **Listen:** press a band's Listen button to hear exactly what its detector reacts to. It is never saved, so a reopened project always plays the full track.
 - **Delta:** hear only what the EQ is changing. A test proves it equals the input minus the output, bit for bit.
+- **Live curve:** the curve moves with the ducking, and a dashed line shows the setting it returns to. A test checks it against the gain measured from the plugin's output.
 - **Live meters:** each band shows the level it hears against its threshold, and how much it is cutting.
 - **Sidechain status:** the window says whether a sidechain is really connected, and warns when a band is waiting for one.
 - **Real-time safe:** a test counts heap allocations on the audio path and requires zero.
@@ -32,18 +33,17 @@ Why it works this way, and what was measured: [docs/DESIGN.md](docs/DESIGN.md).
 
 In development. The engine, the plugin and an editor work in Logic Pro 11. Next:
 
-- Drag bands on the curve and see it move with the ducking
+- Drag bands on the curve
 - A spectrum analyzer for both signals, so masking is visible
 
 **Known limits**
 
-- The curve shows the static EQ, not the ducking.
 - Shelves overshoot at high Q: a -12 dB low shelf at Q 6 also boosts by about 13 dB near its corner.
 - Clicks on Logic's own bypass button were heard in one early build and not since. The cause wasn't found.
 
 ## Testing
 
-284 automated tests run offline without a DAW. Every pull request builds on a clean Apple Silicon Mac and must pass them, Apple's `auval`, and [pluginval](https://github.com/Tracktion/pluginval) at strictness 5. Logic itself can't be automated, so it has a short [manual checklist](docs/LOGIC-TESTING.md).
+295 automated tests run offline without a DAW. Every pull request builds on a clean Apple Silicon Mac and must pass them, Apple's `auval`, and [pluginval](https://github.com/Tracktion/pluginval) at strictness 5. Logic itself can't be automated, so it has a short [manual checklist](docs/LOGIC-TESTING.md).
 
 ## Requirements
 

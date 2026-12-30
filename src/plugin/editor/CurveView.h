@@ -3,24 +3,32 @@
 #include <array>
 #include <atomic>
 #include <functional>
+#include <vector>
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "plugin/CurveModel.h"
 
-// Static combined EQ curve (ducking is not shown). Reads raw parameter values on the message
-// thread; a 30 Hz timer repaints only when one of the 20 curve-relevant values changed.
+// The combined EQ curve. The solid line is what the audio gets right now, ducking included. While a
+// band cuts, a dashed line shows the setting it returns to. Reads raw parameter values on the message
+// thread and repaints only when one of them, or a cut, visibly changed.
 class CurveView : public juce::Component, private juce::Timer
 {
 public:
     CurveView (juce::AudioProcessorValueTreeState& apvts, std::function<double()> sampleRate);
     ~CurveView() override;
 
-    // The same numbers paint() draws.
+    // The same numbers paint() draws: the settings alone, and with the current cuts.
     double responseDbAt (double freqHz) const;
+    double liveResponseDbAt (double freqHz) const;
+
+    // How many dB each band is cutting right now.
+    void setReductions (const std::array<double, 4>& cutsDb);
+    void setSelectedBand (int band0to3);
 
     void paint (juce::Graphics&) override;
+    void resized() override;
 
 private:
     struct BandRaw
@@ -35,10 +43,25 @@ private:
     std::array<float, 21> snapshot() const noexcept;
     std::array<sdeq::CurveBand, 4> currentBands() const noexcept;
     void timerCallback() override;
+    double sampleRate() const { return sampleRate_ ? sampleRate_() : 0.0; }
+    void showReadout();
 
     std::array<BandRaw, 4> raw_ {};
     std::array<float, 21> last_ {};
     std::function<double()> sampleRate_;
+    std::array<double, 4> cutsDb_ {};
+    int selected_ { 0 };
+    juce::Label readout_;
+
+    // The dashed setting line. It holds still while the live line moves, so it is kept between frames.
+    struct SettingLine
+    {
+        std::array<float, 21> madeFrom {};
+        float width { 0.0f };
+        std::vector<sdeq::CurvePoint> points;  // from right to left
+        juce::Path dashes;
+    };
+    SettingLine setting_;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (CurveView)
 };

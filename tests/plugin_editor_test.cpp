@@ -649,3 +649,51 @@ TEST_CASE ("plugin_editor: the status says whether a sidechain is connected, and
     REQUIRE_FALSE (warns (status));
     REQUIRE_FALSE (warns (source1));
 }
+
+TEST_CASE ("plugin_editor: the curve moves with the Cut bars and returns when playback stops")
+{
+    using namespace sdeq::test;
+    PluginFixture fixture;
+    SidechainEQAudioProcessor proc;
+    setLayout (proc, juce::AudioChannelSet::stereo(), juce::AudioChannelSet::disabled());
+    setParam (proc, "b3_on", 1.0f);
+    setParam (proc, "b3_thresh", -60.0f);
+    prepareProcessor (proc, 48000.0, 480);
+    SidechainEQEditor editor (proc);
+    auto& curve = dynamic_cast<CurveView&> (byId (editor, "curve"));
+    const auto& meter = dynamic_cast<BandMeter&> (byId (editor, "b3_meter"));
+    Planar loud (2, std::vector<float> (4800));
+    for (auto& ch : loud)
+        for (std::size_t i = 0; i < ch.size(); ++i)
+            ch[i] = 0.5f * std::sin (0.327f * static_cast<float> (i));  // 2.5 kHz, band 3's frequency
+
+    processInBlocks (proc, loud, 480);
+    pumpRunLoop();
+    REQUIRE (meter.cutDb() > 1.0f);
+    REQUIRE (curve.responseDbAt (2500.0) - curve.liveResponseDbAt (2500.0) == Catch::Approx (meter.cutDb()).margin (0.03));
+
+    pumpRunLoop();
+    pumpRunLoop();
+    REQUIRE (meter.cutDb() == 0.0f);
+    REQUIRE (curve.liveResponseDbAt (2500.0) == curve.responseDbAt (2500.0));
+}
+
+TEST_CASE ("plugin_editor: the curve names the selected band's settings")
+{
+    using namespace sdeq::test;
+    PluginFixture fixture;
+    SidechainEQAudioProcessor proc;
+    setParam (proc, "b3_on", 1.0f);
+    setParam (proc, "b3_freq", 2800.0f);
+    setParam (proc, "b3_gain", 2.0f);
+    setParam (proc, "b3_q", 1.2f);
+    SidechainEQEditor editor (proc);
+    auto& readout = dynamic_cast<juce::Label&> (byId (editor, "curve_readout"));
+    REQUIRE (readout.getText() == "Band 3   2.80 kHz   +2.0 dB   Q 1.20");
+
+    setParam (proc, "b3_gain", -4.0f);
+    pumpRunLoop();
+    REQUIRE (readout.getText() == "Band 3   2.80 kHz   -4.0 dB   Q 1.20");
+    click (editor, byId (editor, "b1_meter"));
+    REQUIRE (readout.getText() == "Band 1 (off)   100 Hz   0.0 dB   Q 1.00");
+}
