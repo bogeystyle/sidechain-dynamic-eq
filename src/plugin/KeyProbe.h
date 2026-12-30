@@ -49,6 +49,7 @@ struct KeyProbe
         int busEnabled { 0 };
         int keyCh { 0 };
         int mainCh { 0 };
+        bool mainSilent { false };  // looked at only while the key is silent
         std::uint64_t blocks { 0 };
         std::uint64_t bypassedBlocks { 0 };
         std::uint64_t gaps { 0 };       // times the host stopped calling processBlock (e.g. Logic's own bypass)

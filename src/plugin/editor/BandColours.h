@@ -18,4 +18,7 @@ inline juce::Colour bandColour (std::size_t band)
 // The curve, and the Delta button that plays what it does.
 inline juce::Colour curveColour() { return juce::Colour (0xff4fc3f7); }
 
+// Something needs attention. Always next to words that say what.
+inline juce::Colour warningColour() { return juce::Colour (0xffffca28); }
+
 } // namespace sdeq::ui

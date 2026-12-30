@@ -9,6 +9,7 @@
 #include <array>
 
 #include "plugin/editor/BandCard.h"
+#include "plugin/editor/BandColours.h"
 #include "plugin/editor/BandMeter.h"
 #include "plugin/editor/BandPanel.h"
 #include "plugin/editor/CurveView.h"
@@ -592,4 +593,59 @@ TEST_CASE ("plugin_editor: the curve is large and no two visible controls overla
         REQUIRE (curves == 1);
         sdeq::test::setParam (proc, "b" + juce::String (band) + "_on", 0.0f);
     }
+}
+
+TEST_CASE ("plugin_editor: the status says whether a sidechain is connected, and warns only when a band needs one")
+{
+    using namespace sdeq::test;
+    PluginFixture fixture;
+    SidechainEQAudioProcessor proc;
+    setLayout (proc, juce::AudioChannelSet::stereo(), juce::AudioChannelSet::stereo());
+    prepareProcessor (proc, 48000.0, 480);
+    SidechainEQEditor editor (proc);
+    auto& status = dynamic_cast<juce::Label&> (byId (editor, "sidechain_status"));
+    auto& source1 = dynamic_cast<juce::Label&> (byId (editor, "b1_source"));
+    auto& source2 = dynamic_cast<juce::Label&> (byId (editor, "b2_source"));
+    const auto warns = [] (juce::Label& label) { return label.findColour (juce::Label::textColourId) == sdeq::ui::warningColour(); };
+    const auto playFor = [&proc] (float track, float key, int frames)
+    {
+        for (int i = 0; i < frames; ++i)
+        {
+            Planar in (2, std::vector<float> (480, track));
+            in.resize (4, std::vector<float> (480, key));
+            processInBlocks (proc, in, 480);
+            CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.04, false);
+        }
+    };
+    pumpRunLoop();
+    REQUIRE (status.getText() == "Sidechain: waiting for audio");
+
+    playFor (0.1f, 0.0f, 15);
+    REQUIRE (status.getText() == "Sidechain silent");
+
+    // The host sends the track's own audio: no sidechain is chosen.
+    playFor (0.1f, 0.1f, 15);
+    REQUIRE (status.getText() == "No sidechain connected");
+    REQUIRE_FALSE (warns (status));
+    REQUIRE (source1.getText() == "Key: own track");
+
+    setParam (proc, "b1_key", 1.0f);  // external, but the band is off
+    playFor (0.1f, 0.1f, 2);
+    REQUIRE (source1.getText() == "No sidechain: using own track");
+    REQUIRE_FALSE (warns (status));
+    REQUIRE_FALSE (warns (source1));
+
+    setParam (proc, "b1_on", 1.0f);
+    setParam (proc, "b2_on", 1.0f);
+    playFor (0.1f, 0.1f, 2);
+    REQUIRE (warns (status));
+    REQUIRE (warns (source1));
+    REQUIRE (source2.getText() == "Key: own track");
+    REQUIRE_FALSE (warns (source2));
+
+    playFor (0.1f, 0.05f, 2);
+    REQUIRE (status.getText() == "Sidechain connected");
+    REQUIRE (source1.getText() == "Key: sidechain");
+    REQUIRE_FALSE (warns (status));
+    REQUIRE_FALSE (warns (source1));
 }
