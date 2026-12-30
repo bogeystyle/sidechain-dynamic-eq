@@ -9,20 +9,34 @@
 class BandMeter : public juce::Component
 {
 public:
-    explicit BandMeter (juce::Colour keyColour) : keyColour_ (keyColour) {}
+    explicit BandMeter (juce::Colour keyColour);
 
-    void setThresholdDb (float) {}
+    void setThresholdDb (float thresholdDb);
     // hasNewData = the audio thread published since the last call. seconds = time since then.
-    void update (const sdeq::BandMeterValues&, bool /*hasNewData*/, double /*seconds*/) {}
+    void update (const sdeq::BandMeterValues& values, bool hasNewData, double seconds);
 
     float keyLevelDb() const noexcept { return shown_.keyLevelDb; }
     float cutDb() const noexcept { return shown_.reductionDb; }
 
-    void paint (juce::Graphics&) override {}
+    void paint (juce::Graphics&) override;
+    void resized() override { drawn_ = layout(); }
 
 private:
+    // Everything paint() depends on, so a meter is redrawn only when a pixel would change.
+    struct Drawing
+    {
+        int keyWidth { 0 }, thresholdX { 0 }, cutWidth { 0 }, cutTenths { 0 };
+        bool operator== (const Drawing&) const = default;
+    };
+    Drawing layout() const;
+    void refresh();
+    int barLength() const noexcept;
+
     juce::Colour keyColour_;
     sdeq::BandMeterValues shown_;
+    float thresholdDb_ { -30.0f };
+    double secondsWithoutData_ { 0.0 };
+    Drawing drawn_;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BandMeter)
 };

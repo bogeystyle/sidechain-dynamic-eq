@@ -7,6 +7,8 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include "plugin/editor/BandMeter.h"
+
 // One band's 13 controls, bound to the APVTS through attachments only. Reusable by the
 // interactive editor.
 class BandStrip : public juce::Component
@@ -22,6 +24,9 @@ public:
     std::function<void()> onListenClicked;
     void setListening (bool listening);
 
+    // Passes one meter reading on, with the band's current threshold.
+    void updateMeter (const sdeq::BandMeterValues& values, bool hasNewData, double seconds);
+
     void paint (juce::Graphics&) override;
     void resized() override;
 
@@ -33,6 +38,7 @@ private:
         std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attachment;
     };
     static constexpr int kNumKnobs = 9;
+    static constexpr int kThresholdKnob = 3;
     static constexpr int kDetFreqKnob = 8;
 
     void addKnob (Knob& knob, const juce::String& paramId, const juce::String& text);
@@ -46,6 +52,7 @@ private:
     juce::StringArray attachedIds_;
     juce::Label title_;
     juce::TextButton listenButton_ { "Listen" };
+    BandMeter meter_;
     juce::ToggleButton onButton_, detFollowButton_;
     juce::ComboBox typeCombo_, keyCombo_;
     std::array<Knob, kNumKnobs> knobs_;

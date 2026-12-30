@@ -7,7 +7,7 @@
 namespace ids = sdeq::params;
 
 BandStrip::BandStrip (juce::AudioProcessorValueTreeState& apvts, int bandIndex0to3)
-    : apvts_ (apvts)
+    : apvts_ (apvts), meter_ (sdeq::ui::bandColour (static_cast<std::size_t> (bandIndex0to3)))
 {
     const auto id = [bandIndex0to3] (std::string_view suffix) { return ids::bandParamId (bandIndex0to3, suffix); };
 
@@ -19,6 +19,8 @@ BandStrip::BandStrip (juce::AudioProcessorValueTreeState& apvts, int bandIndex0t
     listenButton_.setColour (juce::TextButton::textColourOnId, juce::Colours::black);
     listenButton_.onClick = [this] { if (onListenClicked) onListenClicked(); };
     addAndMakeVisible (listenButton_);
+    meter_.setComponentID (id ("meter"));
+    addAndMakeVisible (meter_);
 
     addToggle (onButton_, onAttachment_, id (ids::kOn), "On");
     addCombo (typeCombo_, typeAttachment_, id (ids::kType));
@@ -89,6 +91,12 @@ void BandStrip::setListening (bool listening)
     listenButton_.setToggleState (listening, juce::dontSendNotification);
 }
 
+void BandStrip::updateMeter (const sdeq::BandMeterValues& values, bool hasNewData, double seconds)
+{
+    meter_.setThresholdDb (static_cast<float> (knobs_[kThresholdKnob].slider.getValue()));
+    meter_.update (values, hasNewData, seconds);
+}
+
 void BandStrip::updateDetectorFreqEnabled()
 {
     const bool follows = detFollowButton_.getToggleState();
@@ -108,6 +116,7 @@ void BandStrip::resized()
     auto titleRow = area.removeFromTop (20);
     listenButton_.setBounds (titleRow.removeFromRight (64));
     title_.setBounds (titleRow);
+    meter_.setBounds (area.removeFromTop (26).reduced (4, 0));
     auto row1 = area.removeFromTop (26).reduced (0, 1);
     onButton_.setBounds (row1.removeFromLeft (50));
     typeCombo_.setBounds (row1.reduced (2, 0));

@@ -8,7 +8,7 @@ namespace ids = sdeq::params;
 
 namespace {
 constexpr int kWidth = 960;
-constexpr int kHeight = 600;
+constexpr int kHeight = 626;
 constexpr int kTopRowHeight = 44;
 constexpr int kCurveHeight = 180;
 } // namespace
@@ -65,13 +65,33 @@ SidechainEQEditor::SidechainEQEditor (SidechainEQAudioProcessor& p)
     setResizable (false, false);
     setSize (kWidth, kHeight);
     showListenTarget();
-    startTimerHz (15);
+    // Drops the maxima collected while no window was open.
+    meteredBlocks_ = p.uiBus().takeMeters().blocks;
+    lastMeterMs_ = juce::Time::getMillisecondCounterHiRes();
+    startTimerHz (30);
 }
 
 SidechainEQEditor::~SidechainEQEditor()
 {
     processor_.setListenTarget (sdeq::ListenTarget::Off);
     setLookAndFeel (nullptr);
+}
+
+void SidechainEQEditor::timerCallback()
+{
+    showListenTarget();
+    showMeters();
+}
+
+void SidechainEQEditor::showMeters()
+{
+    const auto reading = processor_.uiBus().takeMeters();
+    const double now = juce::Time::getMillisecondCounterHiRes();
+    const bool hasNewData = reading.blocks != meteredBlocks_;
+    for (std::size_t b = 0; b < strips_.size(); ++b)
+        strips_[b]->updateMeter (reading.bands[b], hasNewData, (now - lastMeterMs_) * 0.001);
+    meteredBlocks_ = reading.blocks;
+    lastMeterMs_ = now;
 }
 
 void SidechainEQEditor::toggleTarget (sdeq::ListenTarget target)

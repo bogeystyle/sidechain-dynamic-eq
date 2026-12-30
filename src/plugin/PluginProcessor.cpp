@@ -133,6 +133,20 @@ void SidechainEQAudioProcessor::updateListen (bool snap) noexcept
     engine_.setTapBand (sdeq::tapBandFor (listen_.source()));
 }
 
+void SidechainEQAudioProcessor::collectMeters (sdeq::MeterValues& peaks) const noexcept
+{
+    for (int b = 0; b < sdeq::params::kNumBands; ++b)
+    {
+        const auto& band = engine_.band (b);
+        auto& peak = peaks[static_cast<std::size_t> (b)];
+        // An idle band's detector is stopped and keeps its last level, so it is not read.
+        if (band.active() || b == engine_.tapBand())
+            peak.keyLevelDb = std::max (peak.keyLevelDb, static_cast<float> (band.levelDb()));
+        if (band.active())
+            peak.reductionDb = std::max (peak.reductionDb, static_cast<float> (band.reductionDb()));
+    }
+}
+
 void SidechainEQAudioProcessor::captureDelta (const float* const* processed, int numMain, int numSamples) noexcept
 {
     // A mono track fills both sides, as a mono key does, so tapSample's average is exact.
@@ -250,6 +264,7 @@ void SidechainEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
 
     // Chunks end on the 16-sample control grid, which is anchored to a counter carried across
     // blocks: the same samples see the same parameters whatever the host's block boundaries are.
+    sdeq::MeterValues meters;
     int done = 0;
     while (done < numSamples)
     {
@@ -276,6 +291,7 @@ void SidechainEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
         const float* const* key = numKey > 0 ? keyPtrs.data() : nullptr;
         const std::array<float*, kMaxCh> tapPtrs { tap_[0].data(), tap_[1].data() };
         engine_.process (mainPtrs.data(), numMain, key, numKey, len, nullptr, tapPtrs.data());
+        collectMeters (meters);
         if (listen_.source() == sdeq::ListenTarget::Delta)
             captureDelta (mainPtrs.data(), numMain, len);
         sdeq::applyMonitor (monitorMode, mainPtrs.data(), numMain, key, numKey, len);
@@ -309,6 +325,7 @@ void SidechainEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
 
         done += len;
     }
+    uiBus_.publishMeters (meters);
 }
 
 // Message thread only (hosts call these there); logging here is safe, unlike in processBlock.

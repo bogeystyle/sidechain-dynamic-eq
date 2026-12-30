@@ -124,6 +124,8 @@ private:
 
     // Reads the listen request once per tick; snap = switch instantly (first tick).
     void updateListen (bool snap) noexcept;
+    // Raises the block's meter values to the engine's current ones (once per chunk).
+    void collectMeters (sdeq::MeterValues& peaks) const noexcept;
     // Fills the tap with dry input minus the engine's output, for Delta.
     void captureDelta (const float* const* processed, int numMain, int numSamples) noexcept;
     // The listened-to sample for a main channel, from the tap.
