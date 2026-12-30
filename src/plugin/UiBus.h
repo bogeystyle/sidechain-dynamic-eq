@@ -56,9 +56,18 @@ public:
         return reading;
     }
 
-    void setReaderActive (bool) noexcept {}
-    bool readerActive() const noexcept { return false; }
+    // Message thread. The audio thread fills the sample feeds only while a reader is attached.
+    // Attaching first drops whatever an earlier reader left behind.
+    void setReaderActive (bool active) noexcept
+    {
+        if (active)
+            for (auto* feed : { &input, &output, &sidechain })
+                feed->discardAll();
+        readerActive_.store (active, std::memory_order_relaxed);
+    }
+    bool readerActive() const noexcept { return readerActive_.load (std::memory_order_relaxed); }
 
+    // For a spectrum display: the track before the EQ, what the plugin plays, and the key.
     SampleFifo input, output, sidechain;
 
 private:
@@ -77,7 +86,9 @@ private:
     Values levels_ { filledWith (BandMeterValues {}.keyLevelDb) };
     Values reductions_ { filledWith (BandMeterValues {}.reductionDb) };
     std::atomic<std::uint64_t> blocks_ { 0 };
-    static_assert (std::atomic<float>::is_always_lock_free && std::atomic<std::uint64_t>::is_always_lock_free);
+    std::atomic<bool> readerActive_ { false };
+    static_assert (std::atomic<float>::is_always_lock_free && std::atomic<std::uint64_t>::is_always_lock_free
+                   && std::atomic<bool>::is_always_lock_free);
     static_assert (dsp::DynamicEqEngine::kNumBands == 4, "filledWith lists one value per band");
 };
 
