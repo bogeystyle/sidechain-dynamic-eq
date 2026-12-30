@@ -250,9 +250,10 @@ void SidechainEQAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, 
     }
 
     // This and the feeds below come before anything overwrites main.
-    keyProbe_->publish (sdeq::classifyKey (numKey > 0 ? keyBase : nullptr, numKey, mainBase, numMain, numSamples),
-                       scBus != nullptr && scBus->isEnabled(), numKey, numMain,
-                       bypassParam_->load (std::memory_order_relaxed) >= 0.5f);
+    const auto keyState = sdeq::classifyKey (numKey > 0 ? keyBase : nullptr, numKey, mainBase, numMain, numSamples);
+    keyProbe_->publish (keyState, scBus != nullptr && scBus->isEnabled(), numKey, numMain,
+                        bypassParam_->load (std::memory_order_relaxed) >= 0.5f,
+                        keyState == sdeq::KeyState::Silent && sdeq::isSilent (mainBase, numMain, numSamples));
 
     const bool feedReader = uiBus_.readerActive();
     if (feedReader)

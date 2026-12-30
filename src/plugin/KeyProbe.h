@@ -9,10 +9,21 @@
 
 namespace sdeq {
 
-// What the host put on the sidechain bus in one block. Diagnostics only: it never changes the sound.
+// What the host put on the sidechain bus in one block, for the log and the window's status. It never
+// changes the sound.
 enum class KeyState : int { Absent, Silent, IdenticalToMain, Distinct };
 
 const char* toString (KeyState state) noexcept;
+
+// Stops at the first sample that is not zero.
+inline bool isSilent (const float* const* channels, int numChannels, int numSamples) noexcept
+{
+    for (int c = 0; c < numChannels; ++c)
+        for (int i = 0; i < numSamples; ++i)
+            if (! juce::exactlyEqual (channels[c][i], 0.0f))
+                return false;
+    return true;
+}
 
 // Silent wins over identical (a silent key next to a silent main is Silent). Channels are compared
 // pairwise, as many as both sides have. Stops at the first sample that settles the answer.
@@ -22,11 +33,7 @@ inline KeyState classifyKey (const float* const* key, int numKey, const float* c
     if (key == nullptr || numKey <= 0)
         return KeyState::Absent;
 
-    bool silent = true;
-    for (int c = 0; c < numKey && silent; ++c)
-        for (int i = 0; i < numSamples && silent; ++i)
-            silent = juce::exactlyEqual (key[c][i], 0.0f);
-    if (silent)
+    if (isSilent (key, numKey, numSamples))
         return KeyState::Silent;
 
     const int shared = main == nullptr ? 0 : (numKey < numMain ? numKey : numMain);
@@ -40,7 +47,7 @@ inline KeyState classifyKey (const float* const* key, int numKey, const float* c
 }
 
 // Written by the audio thread (relaxed stores only), read by the message thread. The fields are
-// independent, so a snapshot may mix two neighbouring blocks; that is fine for a log line.
+// independent, so a snapshot may mix two neighbouring blocks; that is fine for a log line and for a status that waits before it changes.
 struct KeyProbe
 {
     struct Snapshot
@@ -64,12 +71,13 @@ struct KeyProbe
         }
     };
 
-    void publish (KeyState s, bool bus, int key, int main, bool bypassed) noexcept
+    void publish (KeyState s, bool bus, int key, int main, bool bypassed, bool trackSilent) noexcept
     {
         state.store (static_cast<int> (s), std::memory_order_relaxed);
         busEnabled.store (bus ? 1 : 0, std::memory_order_relaxed);
         keyCh.store (key, std::memory_order_relaxed);
         mainCh.store (main, std::memory_order_relaxed);
+        mainSilent.store (trackSilent, std::memory_order_relaxed);
         blocks.fetch_add (1, std::memory_order_relaxed);
         if (bypassed)
             bypassedBlocks.fetch_add (1, std::memory_order_relaxed);
@@ -95,6 +103,7 @@ struct KeyProbe
         s.busEnabled = busEnabled.load (std::memory_order_relaxed);
         s.keyCh = keyCh.load (std::memory_order_relaxed);
         s.mainCh = mainCh.load (std::memory_order_relaxed);
+        s.mainSilent = mainSilent.load (std::memory_order_relaxed);
         s.blocks = blocks.load (std::memory_order_relaxed);
         s.bypassedBlocks = bypassedBlocks.load (std::memory_order_relaxed);
         s.gaps = gaps.load (std::memory_order_relaxed);
@@ -104,9 +113,10 @@ struct KeyProbe
     }
 
     std::atomic<int> state { 0 }, busEnabled { 0 }, keyCh { 0 }, mainCh { 0 };
+    std::atomic<bool> mainSilent { false };
     std::atomic<std::uint64_t> blocks { 0 }, bypassedBlocks { 0 }, gaps { 0 }, resets { 0 };
     std::atomic<std::int64_t> lastBlockNs { 0 }, lastGapMs { 0 };
-    static_assert (std::atomic<std::uint64_t>::is_always_lock_free && std::atomic<int>::is_always_lock_free
+    static_assert (std::atomic<std::uint64_t>::is_always_lock_free && std::atomic<int>::is_always_lock_free && std::atomic<bool>::is_always_lock_free
                    && std::atomic<std::int64_t>::is_always_lock_free);
 };
 

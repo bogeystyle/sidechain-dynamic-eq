@@ -7,6 +7,7 @@ namespace ids = sdeq::params;
 
 BandCard::BandCard (juce::AudioProcessorValueTreeState& apvts, int bandIndex0to3)
     : colour_ (sdeq::ui::bandColour (static_cast<std::size_t> (bandIndex0to3))),
+      on_ (*apvts.getRawParameterValue (ids::bandParamId (bandIndex0to3, ids::kOn))),
       threshold_ (*apvts.getRawParameterValue (ids::bandParamId (bandIndex0to3, ids::kThresh))),
       key_ (*apvts.getRawParameterValue (ids::bandParamId (bandIndex0to3, ids::kKey))),
       type_ (dynamic_cast<juce::AudioParameterChoice*> (apvts.getParameter (ids::bandParamId (bandIndex0to3, ids::kType)))),
@@ -45,7 +46,7 @@ BandCard::BandCard (juce::AudioProcessorValueTreeState& apvts, int bandIndex0to3
     // automation switches the band.
     for (auto* button : { static_cast<juce::Button*> (&onButton_), static_cast<juce::Button*> (&listenButton_) })
         button->onStateChange = [this, button] { if (button->isDown()) select(); };
-    showParameters();
+    showParameters (false);
 }
 
 BandCard::~BandCard() = default;
@@ -61,18 +62,26 @@ void BandCard::setListening (bool listening)
     listenButton_.setToggleState (listening, juce::dontSendNotification);
 }
 
-void BandCard::update (const sdeq::BandMeterValues& values, bool hasNewData, double seconds)
+void BandCard::update (const sdeq::BandMeterValues& values, bool hasNewData, double seconds, bool sidechainMissing)
 {
-    showParameters();
+    showParameters (sidechainMissing);
     meter_.update (values, hasNewData, seconds);
 }
 
-void BandCard::showParameters()
+void BandCard::showParameters (bool sidechainMissing)
 {
     meter_.setThresholdDb (threshold_.load());
     if (type_ != nullptr)
         typeLabel_.setText (type_->getCurrentChoiceName(), juce::dontSendNotification);
-    sourceLabel_.setText (key_.load() >= 0.5f ? "Key: sidechain" : "Key: own track", juce::dontSendNotification);
+
+    const bool external = key_.load() >= 0.5f;
+    sourceLabel_.setText (! external         ? "Key: own track"
+                          : sidechainMissing ? "No sidechain: using own track"
+                                             : "Key: sidechain",
+                          juce::dontSendNotification);
+    needsSidechain_ = external && sidechainMissing && on_.load() >= 0.5f;
+    sourceLabel_.setColour (juce::Label::textColourId, needsSidechain_ ? sdeq::ui::warningColour()
+                                                                       : juce::Colours::white.withAlpha (0.8f));
 }
 
 void BandCard::mouseDown (const juce::MouseEvent&) { select(); }

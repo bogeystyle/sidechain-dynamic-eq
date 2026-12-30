@@ -29,7 +29,10 @@ public:
     void setListening (bool listening);
 
     // Shows one meter reading and the band's current threshold, type and key source.
-    void update (const sdeq::BandMeterValues& values, bool hasNewData, double seconds);
+    void update (const sdeq::BandMeterValues& values, bool hasNewData, double seconds, bool sidechainMissing);
+
+    // On, set to the sidechain, but there is none to hear.
+    bool needsSidechain() const noexcept { return needsSidechain_; }
 
     void mouseDown (const juce::MouseEvent&) override;
     void paint (juce::Graphics&) override;
@@ -37,10 +40,11 @@ public:
 
 private:
     void select();
-    void showParameters();
+    void showParameters (bool sidechainMissing);
 
     juce::Colour colour_;
-    bool selected_ { false };
+    bool selected_ { false }, needsSidechain_ { false };
+    const std::atomic<float>& on_;
     const std::atomic<float>& threshold_;
     const std::atomic<float>& key_;
     const juce::AudioParameterChoice* type_;

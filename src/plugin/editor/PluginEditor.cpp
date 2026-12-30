@@ -57,6 +57,11 @@ SidechainEQEditor::SidechainEQEditor (SidechainEQAudioProcessor& p)
     deltaButton_.onClick = [this] { toggleTarget (sdeq::ListenTarget::Delta); };
     addAndMakeVisible (deltaButton_);
 
+    sidechainLabel_.setComponentID ("sidechain_status");
+    sidechainLabel_.setJustificationType (juce::Justification::centredRight);
+    sidechainLabel_.setFont (juce::FontOptions (14.0f));
+    addAndMakeVisible (sidechainLabel_);
+
     addAndMakeVisible (curve_);
     int firstOn = ids::kNumBands;
     for (int b = 0; b < ids::kNumBands; ++b)
@@ -79,7 +84,9 @@ SidechainEQEditor::SidechainEQEditor (SidechainEQAudioProcessor& p)
     showListenTarget();
     // Drops the maxima collected while no window was open.
     meteredBlocks_ = p.uiBus().takeMeters().blocks;
+    probedBlocks_ = p.keyProbe().snapshot().blocks;
     lastMeterMs_ = juce::Time::getMillisecondCounterHiRes();
+    showSidechainStatus();
     startTimerHz (30);
 }
 
@@ -97,13 +104,40 @@ void SidechainEQEditor::timerCallback()
 
 void SidechainEQEditor::showMeters()
 {
-    const auto reading = processor_.uiBus().takeMeters();
     const double now = juce::Time::getMillisecondCounterHiRes();
-    const bool hasNewData = reading.blocks != meteredBlocks_;
-    for (std::size_t b = 0; b < cards_.size(); ++b)
-        cards_[b]->update (reading.bands[b], hasNewData, (now - lastMeterMs_) * 0.001);
-    meteredBlocks_ = reading.blocks;
+    const double seconds = (now - lastMeterMs_) * 0.001;
     lastMeterMs_ = now;
+
+    const auto probe = processor_.keyProbe().snapshot();
+    sidechainStatus_.update (probe.state, probe.mainSilent, probe.blocks != probedBlocks_, seconds);
+    probedBlocks_ = probe.blocks;
+
+    const auto reading = processor_.uiBus().takeMeters();
+    const bool hasNewData = reading.blocks != meteredBlocks_;
+    meteredBlocks_ = reading.blocks;
+    const bool sidechainMissing = sidechainStatus_.state() == sdeq::SidechainStatus::State::NotConnected;
+    for (std::size_t b = 0; b < cards_.size(); ++b)
+        cards_[b]->update (reading.bands[b], hasNewData, seconds, sidechainMissing);
+    showSidechainStatus();
+}
+
+void SidechainEQEditor::showSidechainStatus()
+{
+    const auto text = [state = sidechainStatus_.state()]
+    {
+        using State = sdeq::SidechainStatus::State;
+        switch (state)
+        {
+            case State::Connected: return "Sidechain connected";
+            case State::NotConnected: return "No sidechain connected";
+            case State::Silent: return "Sidechain silent";
+            case State::Waiting: break;
+        }
+        return "Sidechain: waiting for audio";
+    }();
+    const bool warn = std::any_of (cards_.begin(), cards_.end(), [] (const auto& card) { return card->needsSidechain(); });
+    sidechainLabel_.setText (text, juce::dontSendNotification);
+    sidechainLabel_.setColour (juce::Label::textColourId, warn ? sdeq::ui::warningColour() : juce::Colours::white.withAlpha (0.7f));
 }
 
 void SidechainEQEditor::toggleTarget (sdeq::ListenTarget target)
@@ -160,6 +194,7 @@ void SidechainEQEditor::resized()
     monitorCombo_.setBounds (top.removeFromLeft (160).reduced (0, 8));
     top.removeFromLeft (20);
     deltaButton_.setBounds (top.removeFromLeft (80).reduced (0, 8));
+    sidechainLabel_.setBounds (top);
 
     area.removeFromTop (4);
     const auto panelArea = area.removeFromBottom (kPanelHeight);
