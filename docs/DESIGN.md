@@ -29,6 +29,18 @@ Delta plays only what the EQ changes: the input minus the processed signal. If n
 - **A boost plays upside down.** Delta is what was taken away, so what a boost adds has its polarity flipped. It sounds the same on its own.
 - **It shares Listen's switch.** Only one of the two plays at a time, with the same fade, and the same rules for saving, closing the window, offline renders and Bypass.
 
+## Meters and the feed to the window
+
+Each band has two live bars. **Key** is the level its detector hears, with a mark at Threshold. **Cut** is how many dB the band is ducking.
+
+The audio thread must never wait for the window, so the two share only atomics and lock-free queues:
+
+- **Meters keep the highest value since the window last looked.** At a 64-sample buffer the window sees one block in about 25, so showing only the latest one would miss short cuts.
+- **Samples for a later spectrum display are dropped, not waited for,** when their queue is full. A gap in a picture is harmless and a late audio block is not. Dropped samples are counted.
+- **Nothing is queued without a reader.** No display uses these queues yet, so today they cost one check per block.
+
+Tests run a real reader against a real writer and account for every sample. The same tests ran clean under ThreadSanitizer.
+
 ## Decisions
 
 | Decision | Why |
