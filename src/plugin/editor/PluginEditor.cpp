@@ -57,7 +57,7 @@ SidechainEQEditor::SidechainEQEditor (SidechainEQAudioProcessor& p)
     for (int b = 0; b < ids::kNumBands; ++b)
     {
         auto& strip = strips_[static_cast<std::size_t> (b)];
-        strip = std::make_unique<BandStrip> (apvts, b);
+        strip = std::make_unique<BandPanel> (apvts, b);
         strip->onListenClicked = [this, b] { toggleTarget (static_cast<sdeq::ListenTarget> (b + 1)); };
         addAndMakeVisible (*strip);
     }

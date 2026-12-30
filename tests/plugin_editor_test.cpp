@@ -8,8 +8,9 @@
 #include <algorithm>
 #include <array>
 
+#include "plugin/editor/BandCard.h"
 #include "plugin/editor/BandMeter.h"
-#include "plugin/editor/BandStrip.h"
+#include "plugin/editor/BandPanel.h"
 #include "plugin/editor/CurveView.h"
 #include "plugin/editor/PluginEditor.h"
 #include "plugin/CurveModel.h"
@@ -20,7 +21,7 @@ namespace ids = sdeq::params;
 namespace {
 void pumpRunLoop() { CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.2, false); }
 
-// Component::findChildWithID looks at direct children only; the knobs live inside band strips.
+// Component::findChildWithID looks at direct children only; the knobs live inside band panels.
 juce::Component* findDescendantWithID (juce::Component& root, const juce::String& id)
 {
     for (auto* child : root.getChildren())
@@ -42,24 +43,22 @@ std::array<sdeq::CurveBand, 4> bandsFromParams (SidechainEQAudioProcessor& p)
 }
 } // namespace
 
-TEST_CASE ("plugin_editor: band strip attaches its 13 parameter ids once each")
+TEST_CASE ("plugin_editor: a band's card attaches its on/off and its panel the other 12")
 {
     sdeq::test::PluginFixture fixture;
     SidechainEQAudioProcessor proc;
-    BandStrip strip (proc.getAPVTS(), 2);
+    const BandCard card (proc.getAPVTS(), 2);
+    const BandPanel panel (proc.getAPVTS(), 2);
 
-    auto got = strip.attachedParameterIds();
-    REQUIRE (got.size() == 13);
+    REQUIRE (card.attachedParameterIds() == juce::StringArray (ids::bandParamId (2, ids::kOn)));
+    auto got = panel.attachedParameterIds();
     got.sort (false);
     juce::StringArray expected;
-    for (const auto suffix : { ids::kOn, ids::kType, ids::kFreq, ids::kQ, ids::kGain, ids::kThresh, ids::kRatio,
-                               ids::kMaxCut, ids::kAttack, ids::kRelease, ids::kKey, ids::kDetFollow, ids::kDetFreq })
+    for (const auto suffix : { ids::kType, ids::kFreq, ids::kQ, ids::kGain, ids::kThresh, ids::kRatio, ids::kMaxCut,
+                               ids::kAttack, ids::kRelease, ids::kKey, ids::kDetFollow, ids::kDetFreq })
         expected.add (ids::bandParamId (2, suffix));
     expected.sort (false);
     REQUIRE (got == expected);
-    auto unique = got;
-    unique.removeDuplicates (false);
-    REQUIRE (unique.size() == got.size());
 }
 
 TEST_CASE ("plugin_editor: detector freq follows the detector-follows-band toggle")
@@ -67,13 +66,13 @@ TEST_CASE ("plugin_editor: detector freq follows the detector-follows-band toggl
     sdeq::test::PluginFixture fixture;
     SidechainEQAudioProcessor proc;
     sdeq::test::setParam (proc, "b2_detfollow", 1.0f);
-    BandStrip strip (proc.getAPVTS(), 1);
+    BandPanel panel (proc.getAPVTS(), 1);
     pumpRunLoop();
-    REQUIRE (! strip.isDetectorFreqEnabled());
+    REQUIRE (! panel.isDetectorFreqEnabled());
 
     sdeq::test::setParam (proc, "b2_detfollow", 0.0f);
     pumpRunLoop();
-    REQUIRE (strip.isDetectorFreqEnabled());
+    REQUIRE (panel.isDetectorFreqEnabled());
 }
 
 TEST_CASE ("plugin_editor: curve view matches the model")
@@ -429,4 +428,178 @@ TEST_CASE ("plugin_editor: the meter marks the band's threshold and draws both b
     REQUIRE_FALSE (differs (idle, key, 13, 26));
     REQUIRE (differs (idle, cut, 13, 26));
     REQUIRE_FALSE (differs (idle, cut, 0, 13));
+}
+
+namespace {
+// Real mouse presses, sent through a window that sits outside every screen.
+struct OffscreenWindow
+{
+    explicit OffscreenWindow (juce::Component& c) : content (c)
+    {
+        content.setTopLeftPosition (-20000, -20000);
+        content.addToDesktop (juce::ComponentPeer::windowIgnoresKeyPresses);
+        content.setVisible (true);
+    }
+    ~OffscreenWindow() { content.removeFromDesktop(); }
+
+    void click (juce::Component& target)
+    {
+        auto* peer = content.getPeer();
+        REQUIRE (peer != nullptr);
+        const auto at = content.getLocalPoint (&target, target.getLocalBounds().getCentre()).toFloat();
+        for (const auto mods : { juce::ModifierKeys(), juce::ModifierKeys (juce::ModifierKeys::leftButtonModifier), juce::ModifierKeys() })
+            peer->handleMouseEvent (juce::MouseInputSource::InputSourceType::mouse, at, mods, 0.0f, 0.0f,
+                                    juce::Time::currentTimeMillis());
+    }
+
+    juce::Component& content;
+};
+
+juce::Component& byId (juce::Component& root, const juce::String& id)
+{
+    auto* c = findDescendantWithID (root, id);
+    INFO (id);
+    REQUIRE (c != nullptr);
+    return *c;
+}
+
+// Which bands' cards are marked and which panels are shown, e.g. "0010 0010".
+juce::String selection (juce::Component& editor)
+{
+    juce::String cards, panels;
+    for (int b = 1; b <= 4; ++b)
+    {
+        cards << (dynamic_cast<BandCard&> (byId (editor, "b" + juce::String (b) + "_card")).isSelected() ? "1" : "0");
+        panels << (byId (editor, "b" + juce::String (b) + "_panel").isVisible() ? "1" : "0");
+    }
+    return cards + " " + panels;
+}
+
+std::vector<float> allValues (SidechainEQAudioProcessor& proc)
+{
+    std::vector<float> values;
+    for (auto* p : proc.getParameters())
+        values.push_back (p->getValue());
+    return values;
+}
+
+// The controls a user sees, without looking inside a slider or combo box.
+void collectVisibleControls (juce::Component& root, std::vector<juce::Component*>& found)
+{
+    for (auto* child : root.getChildren())
+    {
+        if (! child->isVisible())
+            continue;
+        if (dynamic_cast<juce::Slider*> (child) != nullptr || dynamic_cast<juce::Button*> (child) != nullptr
+            || dynamic_cast<juce::ComboBox*> (child) != nullptr || dynamic_cast<juce::Label*> (child) != nullptr
+            || dynamic_cast<BandMeter*> (child) != nullptr || dynamic_cast<CurveView*> (child) != nullptr)
+            found.push_back (child);
+        else
+            collectVisibleControls (*child, found);
+    }
+}
+} // namespace
+
+TEST_CASE ("plugin_editor: clicking a card selects its band and changes no parameter")
+{
+    sdeq::test::PluginFixture fixture;
+    SidechainEQAudioProcessor proc;
+    SidechainEQEditor editor (proc);
+    OffscreenWindow window (editor);
+    REQUIRE (selection (editor) == "1000 1000");
+    const auto before = allValues (proc);
+
+    window.click (byId (editor, "b3_meter"));
+    REQUIRE (selection (editor) == "0010 0010");
+    window.click (byId (editor, "b2_source"));
+    REQUIRE (selection (editor) == "0100 0100");
+    REQUIRE (allValues (proc) == before);
+}
+
+TEST_CASE ("plugin_editor: a card's own buttons select it too")
+{
+    sdeq::test::PluginFixture fixture;
+    SidechainEQAudioProcessor proc;
+    SidechainEQEditor editor (proc);
+    OffscreenWindow window (editor);
+
+    window.click (byId (editor, "b4_listen"));
+    REQUIRE (selection (editor) == "0001 0001");
+    REQUIRE (proc.listenTarget() == sdeq::ListenTarget::Band4);
+    window.click (byId (editor, "b2_on"));
+    REQUIRE (selection (editor) == "0100 0100");
+    REQUIRE (sdeq::test::getParam (proc, "b2_on") == 1.0f);
+}
+
+TEST_CASE ("plugin_editor: automation that turns a band on does not move the selection")
+{
+    sdeq::test::PluginFixture fixture;
+    SidechainEQAudioProcessor proc;
+    SidechainEQEditor editor (proc);
+    sdeq::test::setParam (proc, "b3_on", 1.0f);
+    pumpRunLoop();
+    REQUIRE (dynamic_cast<juce::Button&> (byId (editor, "b3_on")).getToggleState());
+    REQUIRE (selection (editor) == "1000 1000");
+}
+
+TEST_CASE ("plugin_editor: the window opens on the first band that is on")
+{
+    sdeq::test::PluginFixture fixture;
+    SidechainEQAudioProcessor proc;
+    sdeq::test::setParam (proc, "b3_on", 1.0f);
+    sdeq::test::setParam (proc, "b4_on", 1.0f);
+    SidechainEQEditor editor (proc);
+    REQUIRE (selection (editor) == "0010 0010");
+}
+
+TEST_CASE ("plugin_editor: a card names the band's type and key source")
+{
+    sdeq::test::PluginFixture fixture;
+    SidechainEQAudioProcessor proc;
+    SidechainEQEditor editor (proc);
+    const auto text = [&editor] (const char* id) { return dynamic_cast<juce::Label&> (byId (editor, id)).getText(); };
+    REQUIRE (text ("b2_typename") == "Bell");
+    REQUIRE (text ("b2_source") == "Key: own track");
+
+    sdeq::test::setParam (proc, "b2_type", 2.0f);
+    sdeq::test::setParam (proc, "b2_key", 1.0f);
+    pumpRunLoop();
+    REQUIRE (text ("b2_typename") == "High Shelf");
+    REQUIRE (text ("b2_source") == "Key: sidechain");
+    REQUIRE (text ("b1_source") == "Key: own track");
+}
+
+TEST_CASE ("plugin_editor: the curve is large and no two visible controls overlap")
+{
+    sdeq::test::PluginFixture fixture;
+    SidechainEQAudioProcessor proc;
+    for (int band = 1; band <= 4; ++band)
+    {
+        sdeq::test::setParam (proc, "b" + juce::String (band) + "_on", 1.0f);
+        SidechainEQEditor editor (proc);
+        std::vector<juce::Component*> controls;
+        collectVisibleControls (editor, controls);
+        REQUIRE (controls.size() > 40);
+        int curves = 0;
+        for (std::size_t i = 0; i < controls.size(); ++i)
+        {
+            const auto a = editor.getLocalArea (controls[i], controls[i]->getLocalBounds());
+            CAPTURE (band, controls[i]->getComponentID(), a.toString());
+            REQUIRE_FALSE (a.isEmpty());
+            REQUIRE (editor.getLocalBounds().contains (a));
+            if (dynamic_cast<CurveView*> (controls[i]) != nullptr)
+            {
+                ++curves;
+                REQUIRE (a.getHeight() >= 340);
+            }
+            for (std::size_t j = i + 1; j < controls.size(); ++j)
+            {
+                const auto b = editor.getLocalArea (controls[j], controls[j]->getLocalBounds());
+                CAPTURE (controls[j]->getComponentID(), b.toString());
+                REQUIRE_FALSE (a.intersects (b));
+            }
+        }
+        REQUIRE (curves == 1);
+        sdeq::test::setParam (proc, "b" + juce::String (band) + "_on", 0.0f);
+    }
 }

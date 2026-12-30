@@ -11,11 +11,11 @@
 
 // One band's 13 controls, bound to the APVTS through attachments only. Reusable by the
 // interactive editor.
-class BandStrip : public juce::Component
+class BandPanel : public juce::Component
 {
 public:
-    BandStrip (juce::AudioProcessorValueTreeState& apvts, int bandIndex0to3);
-    ~BandStrip() override;
+    BandPanel (juce::AudioProcessorValueTreeState& apvts, int bandIndex0to3);
+    ~BandPanel() override;
 
     const juce::StringArray& attachedParameterIds() const noexcept { return attachedIds_; }
     bool isDetectorFreqEnabled() const noexcept { return knobs_[kDetFreqKnob].slider.isEnabled(); }
@@ -59,5 +59,5 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> onAttachment_, detFollowAttachment_;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> typeAttachment_, keyAttachment_;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BandStrip)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BandPanel)
 };

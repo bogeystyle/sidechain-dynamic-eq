@@ -8,7 +8,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "plugin/PluginProcessor.h"
-#include "plugin/editor/BandStrip.h"
+#include "plugin/editor/BandPanel.h"
 #include "plugin/editor/CurveView.h"
 
 // The editor: top row, static curve, four band strips. Parameters are
@@ -46,7 +46,7 @@ private:
     juce::ComboBox monitorCombo_;
     juce::TextButton deltaButton_ { "Delta" };
     CurveView curve_;
-    std::array<std::unique_ptr<BandStrip>, 4> strips_;
+    std::array<std::unique_ptr<BandPanel>, 4> strips_;
     // Declared last so the attachments go before the controls they bind.
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> bypassAttachment_;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> outputGainAttachment_;

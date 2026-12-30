@@ -1,4 +1,4 @@
-#include "plugin/editor/BandStrip.h"
+#include "plugin/editor/BandPanel.h"
 
 #include "plugin/ParameterLayout.h"
 #include "plugin/editor/BandColours.h"
@@ -6,7 +6,7 @@
 
 namespace ids = sdeq::params;
 
-BandStrip::BandStrip (juce::AudioProcessorValueTreeState& apvts, int bandIndex0to3)
+BandPanel::BandPanel (juce::AudioProcessorValueTreeState& apvts, int bandIndex0to3)
     : apvts_ (apvts), meter_ (sdeq::ui::bandColour (static_cast<std::size_t> (bandIndex0to3)))
 {
     const auto id = [bandIndex0to3] (std::string_view suffix) { return ids::bandParamId (bandIndex0to3, suffix); };
@@ -47,9 +47,9 @@ BandStrip::BandStrip (juce::AudioProcessorValueTreeState& apvts, int bandIndex0t
     updateDetectorFreqEnabled();
 }
 
-BandStrip::~BandStrip() = default;
+BandPanel::~BandPanel() = default;
 
-void BandStrip::addKnob (Knob& knob, const juce::String& paramId, const juce::String& text)
+void BandPanel::addKnob (Knob& knob, const juce::String& paramId, const juce::String& text)
 {
     knob.slider.setComponentID (paramId);
     knob.slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
@@ -63,7 +63,7 @@ void BandStrip::addKnob (Knob& knob, const juce::String& paramId, const juce::St
     attachedIds_.add (paramId);
 }
 
-void BandStrip::addToggle (juce::ToggleButton& button,
+void BandPanel::addToggle (juce::ToggleButton& button,
                            std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>& attachment,
                            const juce::String& paramId, const juce::String& text)
 {
@@ -74,7 +74,7 @@ void BandStrip::addToggle (juce::ToggleButton& button,
     attachedIds_.add (paramId);
 }
 
-void BandStrip::addCombo (juce::ComboBox& combo,
+void BandPanel::addCombo (juce::ComboBox& combo,
                           std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment>& attachment,
                           const juce::String& paramId)
 {
@@ -86,31 +86,31 @@ void BandStrip::addCombo (juce::ComboBox& combo,
     attachedIds_.add (paramId);
 }
 
-void BandStrip::setListening (bool listening)
+void BandPanel::setListening (bool listening)
 {
     listenButton_.setToggleState (listening, juce::dontSendNotification);
 }
 
-void BandStrip::updateMeter (const sdeq::BandMeterValues& values, bool hasNewData, double seconds)
+void BandPanel::updateMeter (const sdeq::BandMeterValues& values, bool hasNewData, double seconds)
 {
     meter_.setThresholdDb (static_cast<float> (knobs_[kThresholdKnob].slider.getValue()));
     meter_.update (values, hasNewData, seconds);
 }
 
-void BandStrip::updateDetectorFreqEnabled()
+void BandPanel::updateDetectorFreqEnabled()
 {
     const bool follows = detFollowButton_.getToggleState();
     knobs_[kDetFreqKnob].slider.setEnabled (! follows);
     knobs_[kDetFreqKnob].label.setEnabled (! follows);
 }
 
-void BandStrip::paint (juce::Graphics& g)
+void BandPanel::paint (juce::Graphics& g)
 {
     g.setColour (juce::Colours::white.withAlpha (0.06f));
     g.fillRoundedRectangle (getLocalBounds().toFloat().reduced (2.0f), 6.0f);
 }
 
-void BandStrip::resized()
+void BandPanel::resized()
 {
     auto area = getLocalBounds().reduced (6);
     auto titleRow = area.removeFromTop (20);
