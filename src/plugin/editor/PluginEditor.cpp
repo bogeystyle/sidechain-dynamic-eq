@@ -63,6 +63,7 @@ SidechainEQEditor::SidechainEQEditor (SidechainEQAudioProcessor& p)
     addAndMakeVisible (sidechainLabel_);
 
     curve_.setComponentID ("curve");
+    curve_.onBandSelected = [this] (int band) { selectBand (band); };
     addAndMakeVisible (curve_);
     int firstOn = ids::kNumBands;
     for (int b = 0; b < ids::kNumBands; ++b)
