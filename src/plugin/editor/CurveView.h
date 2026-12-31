@@ -61,6 +61,7 @@ private:
     sdeq::CurveGeometry geometry() const noexcept;
     std::optional<int> pointAt (juce::Point<float>) const;
     void select (int band0to3);
+    void endDrag();
     void endScroll();
     double sampleRate() const { return sampleRate_ ? sampleRate_() : 0.0; }
     void showReadout();

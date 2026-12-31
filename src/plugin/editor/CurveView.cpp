@@ -8,6 +8,7 @@
 #include "plugin/ParamMap.h"
 #include "plugin/ParameterLayout.h"
 #include "plugin/editor/BandColours.h"
+#include "plugin/editor/DragStart.h"
 #include "plugin/editor/KnobScale.h"
 #include "plugin/editor/ValueFormat.h"
 
@@ -19,7 +20,6 @@ constexpr double kCutStepDb = 0.05;  // a third of a pixel
 constexpr float kPointRadius = 7.5f;
 constexpr float kSelectedPointRadius = 10.0f;
 constexpr float kGrabRadius = 14.0f;
-constexpr float kDragStartsAt = 3.0f;  // pixels; anything less is a click
 constexpr double kScrollEndsAfterMs = 300.0;
 constexpr double kQDoublingsPerScroll = 5.0;  // about 100 px on a trackpad doubles Q
 } // namespace
@@ -192,6 +192,7 @@ void CurveView::mouseMove (const juce::MouseEvent& e)
 
 void CurveView::mouseDown (const juce::MouseEvent& e)
 {
+    endDrag();  // in case the last release never arrived
     drag_.reset();
     const auto band = pointAt (e.position);
     if (! band || ! e.mods.isLeftButtonDown())
@@ -204,7 +205,7 @@ void CurveView::mouseDown (const juce::MouseEvent& e)
 
 void CurveView::mouseDrag (const juce::MouseEvent& e)
 {
-    if (! drag_ || (! drag_->moving && e.position.getDistanceFrom (e.mouseDownPosition) < kDragStartsAt))
+    if (! drag_ || (! drag_->moving && ! sdeq::ui::isDrag (e)))
         return;
     drag_->moving = true;
     const auto band = static_cast<std::size_t> (drag_->band);
@@ -220,7 +221,9 @@ void CurveView::mouseDrag (const juce::MouseEvent& e)
     showChanges();
 }
 
-void CurveView::mouseUp (const juce::MouseEvent&)
+void CurveView::mouseUp (const juce::MouseEvent&) { endDrag(); }
+
+void CurveView::endDrag()
 {
     if (! drag_)
         return;

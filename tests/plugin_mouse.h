@@ -42,11 +42,11 @@ public:
         at_ = at;
         release();
     }
-    void doubleClick (juce::Point<float> at)
+    void doubleClick (juce::Point<float> at, juce::Point<float> secondPressMoves = {})
     {
         click (at);
         press (at, 2);
-        at_ = at;
+        dragTo (at + secondPressMoves);
         release();
         target_->mouseDoubleClick (event (*target_, at, 2, false));
     }

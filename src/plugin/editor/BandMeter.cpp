@@ -1,8 +1,10 @@
 #include "plugin/editor/BandMeter.h"
 
 #include <algorithm>
+#include <cstdlib>
 
 #include "plugin/editor/BandColours.h"
+#include "plugin/editor/DragStart.h"
 
 namespace {
 constexpr float kKeyFallDbPerSecond = 20.0f;
@@ -11,11 +13,12 @@ constexpr float kKeyRangeDb = 80.0f;          // -80..0 dB, the Threshold knob's
 constexpr float kCutRangeDb = 24.0f;          // the Max Cut knob's range
 constexpr int kNameWidth = 26;
 constexpr int kValueWidth = 50;
+constexpr int kMarkGrabWidth = 8;  // pixels either side
 } // namespace
 
 BandMeter::BandMeter (juce::Colour keyColour) : keyColour_ (keyColour)
 {
-    setInterceptsMouseClicks (false, false);
+    setMouseCursor (juce::MouseCursor::LeftRightResizeCursor);  // hitTest leaves only the mark
 }
 
 void BandMeter::setThresholdDb (float thresholdDb)
@@ -64,6 +67,36 @@ void BandMeter::refresh()
         return;
     drawn_ = next;
     repaint();
+}
+
+bool BandMeter::hitTest (int x, int y)
+{
+    return y < getHeight() / 2 && std::abs (x - kNameWidth - drawn_.thresholdX) <= kMarkGrabWidth;
+}
+
+void BandMeter::mouseDown (const juce::MouseEvent& e)
+{
+    drag_.reset();
+    if (e.mods.isLeftButtonDown())
+        drag_ = Drag { thresholdDb_ };
+    if (onMarkPressed)
+        onMarkPressed();
+}
+
+void BandMeter::mouseDrag (const juce::MouseEvent& e)
+{
+    if (! drag_ || barLength() == 0 || (! drag_->moving && ! sdeq::ui::isDrag (e)))
+        return;
+    drag_->moving = true;
+    const float movedDb = (e.position.x - e.mouseDownPosition.x) * kKeyRangeDb / static_cast<float> (barLength());
+    if (onMarkDragged)
+        onMarkDragged (std::clamp (drag_->fromDb + movedDb, -kKeyRangeDb, 0.0f));
+}
+
+void BandMeter::mouseUp (const juce::MouseEvent&)
+{
+    if (onMarkReleased)
+        onMarkReleased();
 }
 
 void BandMeter::paint (juce::Graphics& g)
