@@ -8,6 +8,7 @@
 #include "plugin/ParamMap.h"
 #include "plugin/ParameterLayout.h"
 #include "plugin/editor/BandColours.h"
+#include "plugin/editor/DragStart.h"
 #include "plugin/editor/KnobScale.h"
 #include "plugin/editor/ValueFormat.h"
 
@@ -15,8 +16,12 @@ namespace ids = sdeq::params;
 using sdeq::ui::kFrequencyScale;
 
 namespace {
-constexpr double kRangeDb = 30.0;
 constexpr double kCutStepDb = 0.05;  // a third of a pixel
+constexpr float kPointRadius = 7.5f;
+constexpr float kSelectedPointRadius = 10.0f;
+constexpr float kGrabRadius = 14.0f;
+constexpr double kScrollEndsAfterMs = 300.0;
+constexpr double kQDoublingsPerScroll = 5.0;  // about 100 px on a trackpad doubles Q
 } // namespace
 
 CurveView::CurveView (juce::AudioProcessorValueTreeState& apvts, std::function<double()> sampleRate)
@@ -30,6 +35,11 @@ CurveView::CurveView (juce::AudioProcessorValueTreeState& apvts, std::function<d
         r.freq = apvts.getRawParameterValue (ids::bandParamId (b, ids::kFreq));
         r.q = apvts.getRawParameterValue (ids::bandParamId (b, ids::kQ));
         r.gain = apvts.getRawParameterValue (ids::bandParamId (b, ids::kGain));
+
+        const auto parameter = [&apvts, b] (std::string_view suffix) -> juce::RangedAudioParameter&
+        { return *apvts.getParameter (ids::bandParamId (b, suffix)); };
+        controls_[static_cast<std::size_t> (b)].reset (new Controls { HeldParameter (parameter (ids::kOn)), HeldParameter (parameter (ids::kFreq)),
+                                                                      HeldParameter (parameter (ids::kQ)), HeldParameter (parameter (ids::kGain)) });
     }
     readout_.setComponentID ("curve_readout");
     readout_.setFont (juce::FontOptions (13.0f));
@@ -125,6 +135,13 @@ void CurveView::resized()
 
 void CurveView::timerCallback()
 {
+    if (juce::Time::getMillisecondCounterHiRes() - lastScrollMs_ >= kScrollEndsAfterMs)
+        endScroll();
+    showChanges();
+}
+
+void CurveView::showChanges()
+{
     const auto now = snapshot();
     bool changed = false;
     for (std::size_t i = 0; i < now.size(); ++i)
@@ -137,14 +154,125 @@ void CurveView::timerCallback()
     }
 }
 
+sdeq::CurveGeometry CurveView::geometry() const noexcept
+{
+    const auto area = getLocalBounds().toDouble().reduced (1.0);
+    return { area.getX(), area.getY(), area.getWidth(), area.getHeight() };
+}
+
+// The point a press at this position means. The selected one lies on top of the others.
+std::optional<int> CurveView::pointAt (juce::Point<float> position) const
+{
+    const auto graph = geometry();
+    const auto bands = currentBands();
+    const auto distance = [&] (int band)
+    {
+        const auto at = graph.pointOf (bands[static_cast<std::size_t> (band)]);
+        return position.getDistanceFrom (juce::Point<double> (at.x, at.y).toFloat());
+    };
+    if (distance (selected_) <= kSelectedPointRadius)
+        return selected_;
+    int nearest = 0;
+    for (int b = 1; b < ids::kNumBands; ++b)
+        if (distance (b) < distance (nearest))
+            nearest = b;
+    return distance (nearest) <= kGrabRadius ? std::optional (nearest) : std::nullopt;
+}
+
+void CurveView::select (int band0to3)
+{
+    if (onBandSelected)
+        onBandSelected (band0to3);
+}
+
+void CurveView::mouseMove (const juce::MouseEvent& e)
+{
+    setMouseCursor (pointAt (e.position) ? juce::MouseCursor::DraggingHandCursor : juce::MouseCursor::NormalCursor);
+}
+
+void CurveView::mouseDown (const juce::MouseEvent& e)
+{
+    endDrag();  // in case the last release never arrived
+    drag_.reset();
+    const auto band = pointAt (e.position);
+    if (! band || ! e.mods.isLeftButtonDown())
+        return;
+    const auto centre = geometry().pointOf (currentBands()[static_cast<std::size_t> (*band)]);
+    drag_ = Drag { *band, juce::Point<double> (centre.x, centre.y).toFloat() - e.position };
+    select (*band);
+}
+
+void CurveView::mouseDrag (const juce::MouseEvent& e)
+{
+    if (! drag_ || (! drag_->moving && ! sdeq::ui::isDrag (e)))
+        return;
+    drag_->moving = true;
+    const auto band = static_cast<std::size_t> (drag_->band);
+    const auto to = (e.position + drag_->toCentre).toDouble();
+    const auto setting = geometry().settingAt (currentBands()[band].type, to.x, to.y);
+    auto& controls = *controls_[band];
+    controls.freq.hold();
+    controls.gain.hold();
+    controls.freq.set (setting.freqHz);
+    controls.gain.set (setting.gainDb);
+    showChanges();
+}
+
+void CurveView::mouseUp (const juce::MouseEvent&) { endDrag(); }
+
+void CurveView::endDrag()
+{
+    if (! drag_)
+        return;
+    auto& controls = *controls_[static_cast<std::size_t> (drag_->band)];
+    controls.freq.release();
+    controls.gain.release();
+}
+
+void CurveView::mouseDoubleClick (const juce::MouseEvent&)
+{
+    // The second press set drag_ again. If it moved the point, it was a drag.
+    if (! drag_ || drag_->moving)
+        return;
+    const auto band = static_cast<std::size_t> (drag_->band);
+    auto& on = controls_[band]->on;
+    on.hold();
+    on.set (raw_[band].on->load() >= 0.5f ? 0.0 : 1.0);
+    on.release();
+    showChanges();
+}
+
+void CurveView::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel)
+{
+    const auto band = pointAt (e.position);
+    if (! band || wheel.isInertial)
+        return;
+    auto& q = controls_[static_cast<std::size_t> (*band)]->q;
+    if (! q.isHeld())
+        endScroll();  // another band's
+    select (*band);
+    q.hold();
+    lastScrollMs_ = juce::Time::getMillisecondCounterHiRes();
+    const double up = wheel.isReversed ? -wheel.deltaY : wheel.deltaY;
+    q.set (raw_[static_cast<std::size_t> (*band)].q->load() * std::exp2 (kQDoublingsPerScroll * up));
+    showChanges();
+}
+
+void CurveView::endScroll()
+{
+    for (auto& controls : controls_)
+        controls->q.release();
+}
+
 void CurveView::paint (juce::Graphics& g)
 {
     const auto area = getLocalBounds().toFloat().reduced (1.0f);
+    const auto graph = geometry();
     g.setColour (juce::Colour (0xff15171a));
     g.fillRoundedRectangle (area, 4.0f);
 
-    const auto xOf = [&] (double hz) { return area.getX() + area.getWidth() * static_cast<float> (kFrequencyScale.toProportion (hz)); };
-    const auto yOf = [&] (double db) { return area.getY() + area.getHeight() * static_cast<float> ((kRangeDb - db) / (2.0 * kRangeDb)); };
+    const auto xOf = [&graph] (double hz) { return static_cast<float> (graph.xOf (hz)); };
+    const auto yOf = [&graph] (double db) { return static_cast<float> (graph.yOf (db)); };
 
     g.setColour (juce::Colours::white.withAlpha (0.08f));
     // 1-9 grid lines per decade.
@@ -224,10 +352,10 @@ void CurveView::paint (juce::Graphics& g)
     {
         const auto b = (static_cast<std::size_t> (selected_) + i) % bands.size();
         const bool selected = static_cast<int> (b) == selected_;
-        const double hz = std::clamp (bands[b].freqHz, kFrequencyScale.lo, kFrequencyScale.hi);
-        const double db = std::clamp (sdeq::markerDb (bands[b]), -kRangeDb, kRangeDb);
-        const float radius = selected ? 10.0f : 7.5f;
-        const auto circle = juce::Rectangle<float> (2.0f * radius, 2.0f * radius).withCentre ({ xOf (hz), yOf (db) });
+        const auto centre = graph.pointOf (bands[b]);
+        const float radius = selected ? kSelectedPointRadius : kPointRadius;
+        const auto circle = juce::Rectangle<float> (2.0f * radius, 2.0f * radius)
+                                .withCentre (juce::Point<double> (centre.x, centre.y).toFloat());
         const auto colour = sdeq::ui::bandColour (b);
         g.setColour (bands[b].on ? colour : juce::Colour (0xff15171a));
         g.fillEllipse (circle);

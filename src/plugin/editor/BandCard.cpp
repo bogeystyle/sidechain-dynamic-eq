@@ -11,7 +11,8 @@ BandCard::BandCard (juce::AudioProcessorValueTreeState& apvts, int bandIndex0to3
       threshold_ (*apvts.getRawParameterValue (ids::bandParamId (bandIndex0to3, ids::kThresh))),
       key_ (*apvts.getRawParameterValue (ids::bandParamId (bandIndex0to3, ids::kKey))),
       type_ (dynamic_cast<juce::AudioParameterChoice*> (apvts.getParameter (ids::bandParamId (bandIndex0to3, ids::kType)))),
-      meter_ (colour_)
+      meter_ (colour_),
+      heldThreshold_ (*apvts.getParameter (ids::bandParamId (bandIndex0to3, ids::kThresh)))
 {
     const auto id = [bandIndex0to3] (std::string_view suffix) { return ids::bandParamId (bandIndex0to3, suffix); };
     setComponentID (id ("card"));
@@ -34,6 +35,14 @@ BandCard::BandCard (juce::AudioProcessorValueTreeState& apvts, int bandIndex0to3
     addAndMakeVisible (listenButton_);
 
     meter_.setComponentID (id ("meter"));
+    meter_.onMarkPressed = [this] { select(); };
+    meter_.onMarkDragged = [this] (float thresholdDb)
+    {
+        heldThreshold_.hold();
+        heldThreshold_.set (thresholdDb);
+        meter_.setThresholdDb (threshold_.load());
+    };
+    meter_.onMarkReleased = [this] { heldThreshold_.release(); };
     addAndMakeVisible (meter_);
 
     sourceLabel_.setComponentID (id ("source"));

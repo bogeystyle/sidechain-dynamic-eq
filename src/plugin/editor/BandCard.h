@@ -9,6 +9,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "plugin/editor/BandMeter.h"
+#include "plugin/editor/HeldParameter.h"
 
 // One band at a glance: on/off, filter type, Listen, live meter and what it listens to. Always
 // visible; a click anywhere on it, its buttons included, selects the band.
@@ -54,6 +55,7 @@ private:
     juce::Label typeLabel_, sourceLabel_;
     juce::TextButton listenButton_ { "Listen" };
     BandMeter meter_;
+    HeldParameter heldThreshold_;  // while its mark is dragged
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> onAttachment_;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BandCard)

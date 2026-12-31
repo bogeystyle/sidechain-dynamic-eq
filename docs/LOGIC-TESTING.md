@@ -116,6 +116,18 @@ With step 1's setup, plugin window open:
    dashed line disappears.
 3. Play for a minute with the window open. **Pass:** no dropouts.
 
+## Step 11: dragging on the graph
+
+With step 1's setup, plugin window open:
+
+1. Drag Band 3's point, scroll on it, and double-click it twice. **Pass:** frequency and gain, then Q, then
+   on/off change, the knobs follow, and the sound changes without clicks.
+2. Drag the white mark on Band 3's Key bar. **Pass:** Threshold follows, and Cut changes to match.
+3. Set the track to Touch, play, and drag the point for a few seconds. **Pass:** Logic writes Band 3 Freq
+   and Gain while you drag, and stops when you let go.
+4. Play it back. **Pass:** the point follows the recorded move.
+5. Still in Touch, click a point without moving it. **Pass:** nothing is written.
+
 ## Results
 
 | Step | Pass / fail | Log line or note |
@@ -149,5 +161,10 @@ With step 1's setup, plugin window open:
 | 10.1 curve dips | | |
 | 10.2 curve returns | | |
 | 10.3 no dropouts | | |
+| 11.1 drag, scroll, double-click | | |
+| 11.2 threshold mark | | |
+| 11.3 automation written | | |
+| 11.4 automation played back | | |
+| 11.5 click writes nothing | | |
 
 Build tested: ______  Signed off: ______  Date: ______

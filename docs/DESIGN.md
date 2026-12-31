@@ -52,6 +52,20 @@ The solid line is what the audio gets at this moment. When a band ducks, the lin
 - **Sharp peaks keep their height.** At Q 18 a peak is narrower than a pixel, and evenly spaced points cut its top off by up to 5 dB. Extra points now sit around each filter's poles and zeros, spaced by the filter's bandwidth. The worst error over 216 extreme settings is 0.06 dB.
 - **It redraws only when something visibly changed.** With four very sharp bands ducking at once, one frame takes about 3 ms to paint.
 
+## Setting bands on the graph
+
+| Mouse | Result |
+|---|---|
+| Drag a numbered point | Frequency and gain |
+| Scroll on a point | Q (up is narrower) |
+| Double-click a point | Band on or off |
+| Drag the white mark on a Key bar | Threshold |
+
+- **A click never writes a value.** It only selects the band. Values change from 3 px of movement on, so picking a band can't leave a stray automation point.
+- **A drag is one automation move per parameter.** The host is told when it starts and when it ends. Scrolling has no release, so its move ends 0.3 s after the last step. Closing the window in the middle of either one also ends it.
+- **The point stays under the pointer.** Drawing and dragging share one mapping between pixels and values. A shelf's point sits at half its gain, where its curve passes the set frequency, so it moves 1 dB for every 2 dB of gain.
+- **Overlapping points:** the selected one, drawn on top, is picked first, and otherwise the nearest. Selecting a card brings its point to the front.
+
 ## Sidechain status
 
 With Side Chain set to None, Logic doesn't send silence: it sends the track's own audio. A band set to External then ducks to its own track, and nothing on screen says why. So the window compares the two signals and shows the answer.
