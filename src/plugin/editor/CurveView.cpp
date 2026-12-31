@@ -197,9 +197,8 @@ void CurveView::mouseDown (const juce::MouseEvent& e)
     const auto band = pointAt (e.position);
     if (! band || ! e.mods.isLeftButtonDown())
         return;
-    const auto setting = currentBands()[static_cast<std::size_t> (*band)];
-    const auto centre = geometry().pointOf (setting);
-    drag_ = Drag { *band, juce::Point<double> (centre.x, centre.y).toFloat() - e.position, setting.freqHz };
+    const auto centre = geometry().pointOf (currentBands()[static_cast<std::size_t> (*band)]);
+    drag_ = Drag { *band, juce::Point<double> (centre.x, centre.y).toFloat() - e.position };
     select (*band);
 }
 
@@ -214,9 +213,7 @@ void CurveView::mouseDrag (const juce::MouseEvent& e)
     auto& controls = *controls_[band];
     controls.freq.hold();
     controls.gain.hold();
-    // Straight up or down keeps the frequency exactly, free of rounding through pixels.
-    const bool sameX = juce::exactlyEqual (e.position.x, e.mouseDownPosition.x);
-    controls.freq.set (sameX ? drag_->freqHz : setting.freqHz);
+    controls.freq.set (setting.freqHz);
     controls.gain.set (setting.gainDb);
     showChanges();
 }

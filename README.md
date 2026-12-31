@@ -22,6 +22,7 @@ Audio Unit (AUv2), C++20 and JUCE 9, Apple Silicon.
 - **Listen:** press a band's Listen button to hear exactly what its detector reacts to. It is never saved, so a reopened project always plays the full track.
 - **Delta:** hear only what the EQ is changing. A test proves it equals the input minus the output, bit for bit.
 - **Live curve:** the curve moves with the ducking, and a dashed line shows the setting it returns to. A test checks it against the gain measured from the plugin's output.
+- **Set bands on the graph:** drag a band's numbered point for frequency and gain, scroll on it for Q, double-click it for on/off. Drag the white mark on a Key bar to set the threshold against the live level. The host records each drag as one automation move.
 - **Live meters:** each band shows the level it hears against its threshold, and how much it is cutting.
 - **Sidechain status:** the window says whether a sidechain is really connected, and warns when a band is waiting for one.
 - **Real-time safe:** a test counts heap allocations on the audio path and requires zero.
@@ -31,10 +32,7 @@ Why it works this way, and what was measured: [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Status
 
-In development. The engine, the plugin and an editor work in Logic Pro 11. Next:
-
-- Drag bands on the curve
-- A spectrum analyzer for both signals, so masking is visible
+In development. The engine, the plugin and an editor work in Logic Pro 11. Next: a spectrum analyzer for both signals, so masking is visible.
 
 **Known limits**
 
@@ -43,7 +41,7 @@ In development. The engine, the plugin and an editor work in Logic Pro 11. Next:
 
 ## Testing
 
-295 automated tests run offline without a DAW. Every pull request builds on a clean Apple Silicon Mac and must pass them, Apple's `auval`, and [pluginval](https://github.com/Tracktion/pluginval) at strictness 5. Logic itself can't be automated, so it has a short [manual checklist](docs/LOGIC-TESTING.md).
+317 automated tests run offline without a DAW. Every pull request builds on a clean Apple Silicon Mac and must pass them, Apple's `auval`, and [pluginval](https://github.com/Tracktion/pluginval) at strictness 5. Logic itself can't be automated, so it has a short [manual checklist](docs/LOGIC-TESTING.md).
 
 ## Requirements
 

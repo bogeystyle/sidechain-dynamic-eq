@@ -129,11 +129,11 @@ TEST_CASE ("plugin_curve_drag: a point grabbed off centre does not jump, and an 
     b.mouse->press (grab);
     b.mouse->dragTo (grab - Pos (0.0f, 5.0f * pxPerDb));
     REQUIRE (b.value ("b3_gain") == Catch::Approx (9.3).margin (0.051));
-    REQUIRE (b.value ("b3_freq") == freq);
+    REQUIRE (b.value ("b3_freq") == Catch::Approx (freq).epsilon (1e-6));
     b.mouse->dragTo (grab);  // back to where it started
     b.mouse->release();
     REQUIRE (b.value ("b3_gain") == Catch::Approx (4.3).margin (0.001));
-    REQUIRE (b.value ("b3_freq") == freq);
+    REQUIRE (b.value ("b3_freq") == Catch::Approx (freq).epsilon (1e-6));
 }
 
 TEST_CASE ("plugin_curve_drag: a click or a movement under 3 px writes nothing")

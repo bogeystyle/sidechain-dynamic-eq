@@ -92,7 +92,6 @@ private:
     {
         int band;
         juce::Point<float> toCentre;  // from the pointer to the point's centre
-        double freqHz;                // at the press
         bool moving { false };
     };
     std::optional<Drag> drag_;
